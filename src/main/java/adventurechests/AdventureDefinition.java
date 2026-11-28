@@ -124,7 +124,7 @@ final class AdventureDefinition<S>
 		String what = "rule " + id;
 
 		Blocks<S> blocks = null;
-		boolean mobsCleared = false;
+		MobGate mobs = null;
 		for (Map.Entry<String, JsonElement> condition : object(rule.get("when"), what + ": when").entrySet())
 		{
 			if (condition.getKey().equals("blocks"))
@@ -133,12 +133,7 @@ final class AdventureDefinition<S>
 			}
 			else if (condition.getKey().equals("mobsCleared"))
 			{
-				JsonElement value = condition.getValue();
-				if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean())
-				{
-					throw new Invalid(what + ": when.mobsCleared is not true or false");
-				}
-				mobsCleared = value.getAsBoolean();
+				mobs = mobGate(condition.getValue(), what + ": when.mobsCleared", resolver);
 			}
 			else
 			{
@@ -171,12 +166,46 @@ final class AdventureDefinition<S>
 			then.add(new PlaceChest<>(chest));
 		}
 
-		if (mobsCleared && chest != null && chest.hidden() == null)
+		if (mobs != null && chest != null && chest.hidden() == null)
 		{
 			throw new Invalid(what + ": when.mobsCleared needs chest.hidden, the block that holds the chest's cell until the mobs are cleared");
 		}
 
-		return new Rule<>(id, blocks, mobsCleared, List.copyOf(then));
+		return new Rule<>(id, blocks, mobs, List.copyOf(then));
+	}
+
+	private static <S> MobGate mobGate(JsonElement element, String what, Resolver<S> resolver) throws Invalid
+	{
+		if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isBoolean())
+		{
+			if (!element.getAsBoolean())
+			{
+				throw new Invalid(what + " is false, leave the condition out instead");
+			}
+			return new MobGate(null);
+		}
+		if (!element.isJsonObject())
+		{
+			throw new Invalid(what + " is not true or {\"within\": [[x, y, z], [x, y, z]]}");
+		}
+		JsonObject gate = element.getAsJsonObject();
+		for (String key : gate.keySet())
+		{
+			if (!key.equals("within"))
+			{
+				throw new Invalid(what + "." + key + " is not a field of mobsCleared (within)");
+			}
+		}
+		JsonArray corners = array(gate.get("within"), what + ".within");
+		if (corners.size() != 2)
+		{
+			throw new Invalid(what + ".within " + corners + " is not two cells");
+		}
+		Cell first = cell(corners.get(0), what + ".within", resolver);
+		Cell second = cell(corners.get(1), what + ".within", resolver);
+		return new MobGate(new Region(
+				new Cell(Math.min(first.x(), second.x()), Math.min(first.y(), second.y()), Math.min(first.z(), second.z())),
+				new Cell(Math.max(first.x(), second.x()), Math.max(first.y(), second.y()), Math.max(first.z(), second.z()))));
 	}
 
 	private static <S> Blocks<S> blocks(JsonElement element, String what, Resolver<S> resolver) throws Invalid
@@ -394,8 +423,31 @@ final class AdventureDefinition<S>
 		}
 	}
 
-	record Rule<S>(String id, @Nullable Blocks<S> blocks, boolean mobsCleared, List<Action<S>> then)
+	record Region(Cell min, Cell max)
 	{
+		boolean contains(Cell cell)
+		{
+			return cell.x() >= this.min.x() && cell.x() <= this.max.x()
+					&& cell.y() >= this.min.y() && cell.y() <= this.max.y()
+					&& cell.z() >= this.min.z() && cell.z() <= this.max.z();
+		}
+	}
+
+	record MobGate(@Nullable Region region)
+	{
+	}
+
+	record Mob(Object id, Cell cell)
+	{
+	}
+
+	record Rule<S>(String id, @Nullable Blocks<S> blocks, @Nullable MobGate mobs, List<Action<S>> then)
+	{
+		boolean mobsCleared()
+		{
+			return this.mobs != null;
+		}
+
 		List<Cell> cells()
 		{
 			List<Cell> cells = new ArrayList<>();

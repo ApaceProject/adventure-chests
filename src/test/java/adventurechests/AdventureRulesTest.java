@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static adventurechests.AdventureDefinitionTest.CHEST;
@@ -43,6 +44,7 @@ class AdventureRulesTest
 		int failures = 0;
 		int hostiles = 0;
 		int hostileCounts = 0;
+		List<AdventureDefinition.Mob> mobs = null;
 
 		@Override
 		public boolean isLoaded(Cell cell)
@@ -77,10 +79,23 @@ class AdventureRulesTest
 		}
 
 		@Override
-		public int hostiles()
+		public Optional<List<AdventureDefinition.Mob>> hostiles()
 		{
 			this.hostileCounts++;
-			return this.hostiles;
+			if (this.mobs != null)
+			{
+				return Optional.of(this.mobs);
+			}
+			if (this.hostiles < 0)
+			{
+				return Optional.empty();
+			}
+			List<AdventureDefinition.Mob> list = new ArrayList<>();
+			for (int index = 0; index < this.hostiles; index++)
+			{
+				list.add(new AdventureDefinition.Mob(index, new Cell(0, 0, 0)));
+			}
+			return Optional.of(list);
 		}
 
 		void panel(boolean done)
@@ -273,7 +288,7 @@ class AdventureRulesTest
 		AdventureDefinition<String> parsed = parse(withRule(blocks(RED, ORANGE)));
 		List<Action<String>> then = List.of(new PlaceChest<>(parsed.chest), new PlaceChest<>(new Chest<>(second, CARRIER, null)));
 		AdventureDefinition<String> definition = new AdventureDefinition<>(parsed.template, parsed.name, parsed.chest,
-				List.of(new Rule<>("chest", parsed.rules.get(0).blocks(), false, then)));
+				List.of(new Rule<>("chest", parsed.rules.get(0).blocks(), null, then)));
 		AdventureRules<String> rules = new AdventureRules<>("i", definition);
 		FakeWorld world = new FakeWorld();
 		world.panel(true);
@@ -295,7 +310,7 @@ class AdventureRulesTest
 		AdventureDefinition<String> parsed = parse(withRule(blocks(RED, ORANGE)));
 		List<Action<String>> then = List.of(new PlaceChest<>(parsed.chest), new PlaceChest<>(new Chest<>(second, CARRIER, null)));
 		AdventureRules<String> rules = new AdventureRules<>("i", new AdventureDefinition<>(parsed.template, parsed.name, parsed.chest,
-				List.of(new Rule<>("chest", parsed.rules.get(0).blocks(), false, then))));
+				List.of(new Rule<>("chest", parsed.rules.get(0).blocks(), null, then))));
 		FakeWorld world = new FakeWorld();
 		world.panel(true);
 		world.failing.put(CHEST_CELL, 2);
@@ -318,7 +333,7 @@ class AdventureRulesTest
 		AdventureDefinition<String> parsed = parse(definition(CHEST,
 				"[{\"id\": \"chest\", \"when\": " + blocks(RED, ORANGE) + ", \"then\": [{\"chest\": {}}]},"
 						+ " {\"id\": \"other\", \"when\": " + blocks("{\"pos\": [0, 50, 0], \"is\": \"minecraft:stone\"}") + ", \"then\": []}]"));
-		Rule<String> second = new Rule<>("other", parsed.rules.get(1).blocks(), false, List.of(new PlaceChest<>(new Chest<>(other, CARRIER, null))));
+		Rule<String> second = new Rule<>("other", parsed.rules.get(1).blocks(), null, List.of(new PlaceChest<>(new Chest<>(other, CARRIER, null))));
 		AdventureRules<String> rules = new AdventureRules<>("i", new AdventureDefinition<>(parsed.template, parsed.name, parsed.chest,
 				List.of(parsed.rules.get(0), second)));
 		FakeWorld world = new FakeWorld();

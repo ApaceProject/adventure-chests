@@ -23,6 +23,7 @@ import static adventurechests.AdventureRulesTest.run;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MobGateTest
@@ -192,9 +193,96 @@ class MobGateTest
 	void mobsClearedNeedsAHiddenStateAndATrueOrFalse()
 	{
 		refused(definition(CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": true}, \"then\": [{\"chest\": {}}]}]"), "needs chest.hidden");
-		refused(definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": \"yes\"}, \"then\": []}]"), "when.mobsCleared is not true or false");
+		refused(definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": \"yes\"}, \"then\": []}]"), "when.mobsCleared is not true or");
 		refused(definition(CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:ochre_froglight[axis=x]\"}", "[]"), "is one of the chest blocks");
 		refused(definition(CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:nothing\"}", "[]"), "chest.hidden");
+	}
+
+	@Test
+	void mobsClearedFalseIsRefused()
+	{
+		refused(definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": false}, \"then\": []}]"), "is false");
+	}
+
+	@Test
+	void theRegionIsReadWithItsCornersInAnyOrder() throws Invalid
+	{
+		AdventureDefinition<String> definition = AdventureDefinition.parse(regionDefinition("[[5, 60, 3], [1, 50, -2]]"), TEMPLATE, STATES);
+		AdventureDefinition.Region region = definition.rules.get(0).mobs().region();
+		assertEquals(new AdventureDefinition.Cell(1, 50, -2), region.min());
+		assertEquals(new AdventureDefinition.Cell(5, 60, 3), region.max());
+		assertTrue(region.contains(new AdventureDefinition.Cell(5, 50, -2)));
+		assertFalse(region.contains(new AdventureDefinition.Cell(6, 50, -2)));
+		assertNull(AdventureDefinition.parse(GATED, TEMPLATE, STATES).rules.get(0).mobs().region());
+	}
+
+	@Test
+	void aBadRegionIsRefused()
+	{
+		refused(regionDefinition("[[1, 50, 0]]"), "is not two cells");
+		refused(regionDefinition("[[1, 50, 0], [2, 9999, 0]]"), "outside the world");
+		refused(definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": {\"within\": [[0,50,0],[1,51,1]], \"x\": 1}}, \"then\": []}]"), "is not a field of mobsCleared");
+	}
+
+	static String regionDefinition(String within)
+	{
+		return definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": {\"within\": " + within + "}}, \"then\": [{\"chest\": {}}]}]");
+	}
+
+	private static AdventureDefinition.Mob mob(int id, int x, int y, int z)
+	{
+		return new AdventureDefinition.Mob(id, new AdventureDefinition.Cell(x, y, z));
+	}
+
+	@Test
+	void onlyTheMobsInTheRegionCountAndOnesOutsideAreIgnored() throws Invalid
+	{
+		AdventureRules<String> rules = new AdventureRules<>("i", AdventureDefinition.parse(regionDefinition("[[0, 50, 0], [10, 60, 10]]"), TEMPLATE, STATES));
+		FakeWorld world = world(0);
+		world.mobs = List.of(mob(1, 2, 55, 2), mob(2, 3, 55, 3), mob(3, -20, 55, 0));
+		run(rules, world, 1, 200);
+		assertFalse(rules.hasFired("chest"));
+
+		world.mobs = List.of(mob(3, -20, 55, 0));
+		run(rules, world, 201, 215);
+		assertTrue(rules.hasFired("chest"), "the mob outside the region never counted");
+	}
+
+	@Test
+	void aMemberThatWalksOutStillCountsAndAnOutsiderWalkingInDoesNot() throws Invalid
+	{
+		AdventureRules<String> rules = new AdventureRules<>("i", AdventureDefinition.parse(regionDefinition("[[0, 50, 0], [10, 60, 10]]"), TEMPLATE, STATES));
+		FakeWorld world = world(0);
+		world.mobs = List.of(mob(1, 2, 55, 2), mob(3, -20, 55, 0));
+		run(rules, world, 1, 200);
+
+		world.mobs = List.of(mob(1, 40, 55, 2), mob(3, 5, 55, 5));
+		run(rules, world, 201, 400);
+		assertFalse(rules.hasFired("chest"), "the member outside the region is alive");
+
+		world.mobs = List.of(mob(3, 5, 55, 5));
+		run(rules, world, 401, 415);
+		assertTrue(rules.hasFired("chest"), "the outsider inside the region is no member");
+	}
+
+	@Test
+	void anUnknownMobCountIsNeitherClearNorSeen() throws Invalid
+	{
+		AdventureRules<String> rules = new AdventureRules<>("i", AdventureDefinition.parse(regionDefinition("[[0, 50, 0], [10, 60, 10]]"), TEMPLATE, STATES));
+		FakeWorld world = world(-1);
+		run(rules, world, 1, 5000);
+		assertFalse(rules.hasFired("chest"));
+	}
+
+	@Test
+	void theMobsAreReadOncePerSampleHoweverManyRulesWaitForThem() throws Invalid
+	{
+		String rule = "{\"id\": \"%s\", \"when\": {\"mobsCleared\": true}, \"then\": []}";
+		String two = "[" + rule.formatted("a") + ", " + rule.formatted("b") + "]";
+		AdventureRules<String> rules = new AdventureRules<>("i", AdventureDefinition.parse(definition(HIDDEN_CHEST, two), TEMPLATE, STATES));
+		FakeWorld world = world(2);
+		run(rules, world, 1, 200);
+		assertEquals(20, world.hostileCounts, "samples at ticks 105 to 200, one read each");
 	}
 
 	@Test

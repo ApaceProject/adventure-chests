@@ -3,10 +3,16 @@ package adventurechests;
 import adventurechests.AdventureDefinition.Action;
 import adventurechests.AdventureDefinition.Blocks;
 import adventurechests.AdventureDefinition.Cell;
+import adventurechests.AdventureDefinition.Mob;
 import adventurechests.AdventureDefinition.Rule;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 final class AdventureRules<S>
 {
@@ -45,6 +51,7 @@ final class AdventureRules<S>
 			return;
 		}
 
+		Hostiles hostiles = new Hostiles(world);
 		for (RuleState<S> rule : this.rules)
 		{
 			if (rule.fired)
@@ -65,7 +72,7 @@ final class AdventureRules<S>
 
 			if (!rule.running)
 			{
-				if (tick - rule.loadedSince < SETTLE_TICKS || !rule.sample(world))
+				if (tick - rule.loadedSince < SETTLE_TICKS || !rule.sample(world, hostiles))
 				{
 					continue;
 				}
@@ -179,7 +186,29 @@ final class AdventureRules<S>
 
 		boolean isChest(S state);
 
-		int hostiles();
+		Optional<List<Mob>> hostiles();
+	}
+
+	private static final class Hostiles
+	{
+		private final World<?> world;
+		private boolean read = false;
+		private Optional<List<Mob>> mobs = Optional.empty();
+
+		Hostiles(World<?> world)
+		{
+			this.world = world;
+		}
+
+		Optional<List<Mob>> get()
+		{
+			if (!this.read)
+			{
+				this.read = true;
+				this.mobs = this.world.hostiles();
+			}
+			return this.mobs;
+		}
 	}
 
 	private static final class RuleState<S>
@@ -217,14 +246,53 @@ final class AdventureRules<S>
 			return true;
 		}
 
-		boolean mobsCleared(World<S> world)
+		@Nullable
+		Set<Object> members = null;
+
+		int remaining(List<Mob> mobs)
 		{
-			int hostiles = world.hostiles();
-			if (hostiles < 0)
+			AdventureDefinition.Region region = this.rule.mobs().region();
+			if (region == null)
+			{
+				return mobs.size();
+			}
+			if (this.members == null)
+			{
+				Set<Object> inside = new HashSet<>();
+				for (Mob mob : mobs)
+				{
+					if (region.contains(mob.cell()))
+					{
+						inside.add(mob.id());
+					}
+				}
+				if (inside.isEmpty())
+				{
+					return 0;
+				}
+				this.members = inside;
+				return inside.size();
+			}
+			int alive = 0;
+			for (Mob mob : mobs)
+			{
+				if (this.members.contains(mob.id()))
+				{
+					alive++;
+				}
+			}
+			return alive;
+		}
+
+		boolean mobsCleared(Hostiles all)
+		{
+			Optional<List<Mob>> mobs = all.get();
+			if (mobs.isEmpty())
 			{
 				this.clearedSamples = 0;
 				return false;
 			}
+			int hostiles = this.remaining(mobs.get());
 			if (hostiles > 0)
 			{
 				this.seenHostile = true;
@@ -238,9 +306,9 @@ final class AdventureRules<S>
 			return this.clearedSamples >= 2;
 		}
 
-		boolean sample(World<S> world)
+		boolean sample(World<S> world, Hostiles hostiles)
 		{
-			boolean mobs = !this.rule.mobsCleared() || this.mobsCleared(world);
+			boolean mobs = !this.rule.mobsCleared() || this.mobsCleared(hostiles);
 			Blocks<S> blocks = this.rule.blocks();
 			if (blocks == null)
 			{

@@ -23,10 +23,12 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 final class InstanceRules
@@ -362,21 +364,22 @@ final class InstanceRules
 		}
 
 		@Override
-		public int hostiles()
+		public Optional<List<AdventureDefinition.Mob>> hostiles()
 		{
 			if (this.world.getPlayers().isEmpty())
 			{
-				return -1;
+				return Optional.empty();
 			}
-			int hostiles = 0;
+			List<AdventureDefinition.Mob> hostiles = new ArrayList<>();
 			for (Entity entity : this.world.iterateEntities())
 			{
 				if (entity instanceof Monster && entity.isAlive())
 				{
-					hostiles++;
+					BlockPos pos = entity.getBlockPos();
+					hostiles.add(new AdventureDefinition.Mob(entity.getUuid(), new Cell(pos.getX(), pos.getY(), pos.getZ())));
 				}
 			}
-			return hostiles;
+			return Optional.of(hostiles);
 		}
 
 		@Override
