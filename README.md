@@ -86,23 +86,55 @@ mixin is skipped and the server still starts.
 A rule can wait for the hostile mobs of an instance to be gone:
 
 ```json
-"chest": {"pos": [-1, 52, 3], "carrier": "minecraft:verdant_froglight[axis=x]", "hidden": "minecraft:stone"},
+"chest": {"pos": [-1, 52, 3], "carrier": "minecraft:verdant_froglight[axis=x]", "cover": "minecraft:stone"},
 "rules": [{"id": "chest", "when": {"mobsCleared": true}, "then": [{"chest": {}}]}]
 ```
 
-`chest.hidden` is required with `mobsCleared`. At the first evaluation after the chest's chunk is loaded, the mod
-replaces the chest block at `chest.pos` with `chest.hidden`. If that cell holds no chest block, the rules of the
-instance are switched off and nothing is changed. The rule holds when at least one living `Monster` has been seen in
-the instance dimension and none is left for two samples in a row (samples are 5 ticks apart, after the usual 100 tick
-settle time). Mobs are only counted while a player is in the dimension. An adventure in which no hostile mob is seen in
-240 samples is treated as cleared. `mobsCleared` can be combined with `blocks`, and both must hold. A definition without
-`mobsCleared` is placed, evaluated and counted exactly as before; the entities of a world are only iterated for a rule
-that has the condition.
+`chest.cover` (read from `chest.hidden` in older files) is required with `mobsCleared`. It is the block that fills the
+chest's cell until the rule holds. The first start step replaces the chest block at `chest.pos` with it, once the
+chest's chunk is loaded. If that cell holds no chest block, the rules of the instance are switched off and nothing is
+changed. The rule holds when at least one living `Monster` has been seen in the instance dimension and none is left
+for two samples in a row (samples are 5 ticks apart, after the usual 100 tick settle time). Mobs are only counted
+while a player is in the dimension; without one the count is unknown, which is neither clear nor seen. An adventure in
+which no hostile mob is seen in 240 samples is treated as cleared. `mobsCleared` can be combined with `blocks`, and
+both must hold. A definition without `mobsCleared` is placed, evaluated and counted exactly as before; the entities of
+a world are only iterated for a rule that has the condition, and once per sample however many rules have it.
+`mobsCleared: false` is refused. Instances run with `doMobSpawning` false, so nothing hostile is added to a gated
+instance except by a `summon`, and a summoned mob counts for a rule that is still waiting.
+
+To count only the mobs in an area, give the corners (cells, inclusive, in any order):
+
+```json
+"when": {"mobsCleared": {"within": [[2, 50, -10], [8, 58, -3]]}}
+```
+
+The mobs inside the area when the first of them is seen are the ones that count, and they count until they are dead,
+wherever they walk. Mobs that come into the area later do not count.
+
+## Start steps and actions
+
+A definition can have `start`, a list of actions that run once, in order, before any rule is sampled and after the
+cells they touch are loaded. Covering the chest is the first of them. A step that fails is tried again at the next
+evaluation without repeating the steps already done; three failures switch the rules of the instance off.
+
+```json
+"start": [{"setBlocks": {"cells": [{"pos": [-3, 61, -3], "block": "minecraft:oak_sapling[stage=0]"}]}}]
+```
+
+The actions, which a rule's `then` can use as well (`chest` only there):
+
+- `setBlocks`: `cells` is a list of `{"pos": [x, y, z], "block": "<block state>"}`. A chest block is refused.
+- `summon`: `{"entity": "minecraft:skeleton", "pos": [x, y, z]}`, the position can have decimals.
+
+A block test in `when.blocks` compares only the properties it names, so `minecraft:lever[powered=true]` matches a lever
+that is on whichever way it faces.
 
 Definitions are read from `config/adventure_chests/<templateId>.json`. If there is no such file, the mod looks for
 `/adventure_chests/definitions/<templateId>.json` inside its jar. The jar holds the definitions of eight adventures
-that wait for all the mobs (under their world uuid and, where there is one, under the id of their
-repaired revision).
+that wait for all the mobs (under their world uuid and, where there is one, under the id of their repaired revision),
+and of six that follow their walkthrough: Wood Fort and Frozen Library Tower (all mobs), Pyromaniac (the skeletons in
+one room), Chiseled Stone Falls (a sapling that grows), Aqua Library (a lever) and The Viaduct (the water at the end of
+the tunnel).
 
 ## Compatibility
 

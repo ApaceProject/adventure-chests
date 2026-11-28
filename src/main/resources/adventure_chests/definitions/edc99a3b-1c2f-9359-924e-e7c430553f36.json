@@ -1,0 +1,257 @@
+{
+  "format": 1,
+  "template": "edc99a3b-1c2f-9359-924e-e7c430553f36",
+  "world": "edc99a3b-1c2f-9359-924e-e7c430553f36",
+  "name": "The Viaduct",
+  "chest": {
+    "pos": [
+      0,
+      54,
+      -3
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and it stands in the open chamber with air above and to the north, stairs to the east and gold ore to the west and south"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -2,
+                62,
+                1
+              ],
+              "not": "minecraft:water"
+            },
+            {
+              "pos": [
+                1,
+                62,
+                2
+              ],
+              "is": "minecraft:water"
+            }
+          ],
+          "latch": true
+        }
+      },
+      "then": [
+        {
+          "setBlocks": {
+            "cells": [
+              {
+                "pos": [
+                  -1,
+                  59,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  -1,
+                  58,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  -1,
+                  59,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  -1,
+                  58,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  59,
+                  -4
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  58,
+                  -4
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  59,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  58,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  59,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  58,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  59,
+                  -1
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  0,
+                  58,
+                  -1
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  59,
+                  -4
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  58,
+                  -4
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  59,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  58,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  59,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  58,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  59,
+                  -1
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  1,
+                  58,
+                  -1
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  2,
+                  59,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  2,
+                  58,
+                  -3
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  2,
+                  59,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  2,
+                  58,
+                  -2
+                ],
+                "block": "minecraft:air"
+              }
+            ]
+          }
+        },
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:1347",
+        "note": "the text says to patch the leak so the water reaches the end of the glass tunnel, which opens the floor and reveals the chest and a skeleton. The water in the archived world is all source blocks, so water at the end alone would not prove anything: the cell in the glass wall at -2 62 1 where the water runs out must be filled, and the water must be at the end cell 1 62 2. Which blocks the floor consisted of is a guess: the stair inlay at y 59 over the chamber and the bedrock at y 58 under it are opened. The chamber and its skeleton are in the archived world from the start, so nothing is summoned"
+      }
+    }
+  ]
+}

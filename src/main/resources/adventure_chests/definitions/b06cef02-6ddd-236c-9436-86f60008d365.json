@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "template": "b06cef02-6ddd-236c-9436-86f60008d365",
+  "world": "b06cef02-6ddd-236c-9436-86f60008d365",
+  "name": "Wood Fort",
+  "chest": {
+    "pos": [
+      -1,
+      56,
+      0
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and three of its six neighbours are air, the others are ore"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:1409",
+        "note": "the archived walkthrough says to kill the skeletons in the iron bar cages, the whole building is waited for"
+      }
+    }
+  ]
+}

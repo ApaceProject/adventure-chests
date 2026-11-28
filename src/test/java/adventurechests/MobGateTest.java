@@ -10,6 +10,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static adventurechests.AdventureDefinitionTest.CHEST;
@@ -28,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MobGateTest
 {
+	static final Set<String> WITHOUT_MOBS = Set.of("0e9742c4-be2b-4390-7854-c7c53a5c650c", "5bde1857-63b7-194d-8381-7e2bd2a15542", "edc99a3b-1c2f-9359-924e-e7c430553f36");
+
 	static final String HIDDEN_CHEST = CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:stone\"}";
 	static final String GATED = definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": true}, \"then\": [{\"chest\": {}}]}]");
 
@@ -300,12 +303,12 @@ class MobGateTest
 				AdventureDefinition<String> definition = AdventureDefinition.parse(Files.readString(file), id, STATES);
 				assertTrue(definition.hidesChest(), id);
 				assertEquals(1, definition.rules.size(), id);
-				assertTrue(definition.rules.get(0).mobsCleared(), id);
-				assertEquals(1, definition.rules.get(0).then().size(), id);
+				assertTrue(definition.rules.get(0).mobsCleared() || WITHOUT_MOBS.contains(id), id);
+				assertFalse(definition.rules.get(0).then().isEmpty(), id);
 				assertTrue(STATES.inWorld(definition.chest.pos()), id);
 				count++;
 			}
 		}
-		assertEquals(14, count);
+		assertEquals(20, count);
 	}
 }

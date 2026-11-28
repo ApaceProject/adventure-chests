@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "template": "5bde1857-63b7-194d-8381-7e2bd2a15542",
+  "world": "5bde1857-63b7-194d-8381-7e2bd2a15542",
+  "name": "Aqua Library",
+  "chest": {
+    "pos": [
+      -12,
+      53,
+      -1
+    ],
+    "carrier": "minecraft:pearlescent_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "EPIC",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and it sits in a niche of oak planks with the diamond ore beside it, open to the library on one side"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -6,
+                53,
+                -3
+              ],
+              "is": "minecraft:lever[powered=true]"
+            }
+          ],
+          "latch": true
+        }
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:2223",
+        "note": "the text says to flip the switch facing the carpet. There are two levers, both on the bookshelf at -7 53 -3: one at -6 53 -3 facing east and one at -7 53 -2 facing south. The carpet is at x -3 to 1, z -3 to 1, which only the east one faces, so that is the one used; this is a guess. The archived world has no wiring, so the wall in front of the niche is not opened"
+      }
+    }
+  ]
+}
