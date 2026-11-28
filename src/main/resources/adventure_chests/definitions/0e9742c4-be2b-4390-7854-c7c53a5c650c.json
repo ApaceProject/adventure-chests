@@ -66,6 +66,11 @@
       }
     }
   ],
+  "startSource": {
+    "status": "reconstruction",
+    "ref": "research_data/adventure_solutions.txt:2005 and :2009",
+    "note": "the archived world has the tree grown (the walkthrough itself says NEED TO RESCAN WHEN TREE IS A SAPLING, line 2009), so the start puts a sapling where its trunk begins and removes the trunk above it. The crown is left to decay: all 157 oak leaves in the world are persistent=false, so they go once no log is near"
+  },
   "rules": [
     {
       "id": "chest",
@@ -95,10 +100,5 @@
         "note": "the text says the chest appears when the sapling has grown into a tree. The tree at -3 61 -3 stands next to the chest and its crown is over it, but the archived world has all three trees grown, so which of them was the sapling is a guess"
       }
     }
-  ],
-  "startSource": {
-    "status": "reconstruction",
-    "ref": "research_data/adventure_solutions.txt:2005",
-    "note": "the archived world has the tree grown, so the start puts a sapling where its trunk begins and removes the trunk above it. The crown is left to decay"
-  }
+  ]
 }

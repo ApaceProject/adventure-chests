@@ -22,7 +22,20 @@
     {
       "id": "chest",
       "when": {
-        "mobsCleared": true
+        "mobsCleared": {
+          "within": [
+            [
+              -6,
+              52,
+              -6
+            ],
+            [
+              6,
+              58,
+              6
+            ]
+          ]
+        }
       },
       "then": [
         {
@@ -30,9 +43,9 @@
         }
       ],
       "source": {
-        "status": "documented",
+        "status": "reconstruction",
         "ref": "research_data/adventure_solutions.txt:1409",
-        "note": "the archived walkthrough says to kill the skeletons in the iron bar cages, the whole building is waited for"
+        "note": "the text says the chest is revealed when the four skeletons in the iron bar cages are dead. The cages are in the dungeon at y 53, one on each side: skeletons at -4.5 -0.3, -0.3 4.6, 0.5 -4.7 and 4.4 -0.4. The box is the dungeon, x -6 to 6, y 52 to 58, z -6 to 6; the three skeletons at y 64 and the two zombies at y 60 are above it. Which skeletons sit in cages is read from their position, not from a tag"
       }
     }
   ]

@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "template": "6a35308b-0b7a-55aa-b2ee-0d783c7728fc",
+  "world": "0e9742c4-be2b-4390-7854-c7c53a5c650c",
+  "name": "Chiseled Stone Falls",
+  "chest": {
+    "pos": [
+      -1,
+      60,
+      -4
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and five of its six neighbours are air, chiseled stone brick below"
+    }
+  },
+  "start": [
+    {
+      "setBlocks": {
+        "cells": [
+          {
+            "pos": [
+              -3,
+              61,
+              -3
+            ],
+            "block": "minecraft:oak_sapling[stage=0]"
+          },
+          {
+            "pos": [
+              -3,
+              62,
+              -3
+            ],
+            "block": "minecraft:air"
+          },
+          {
+            "pos": [
+              -3,
+              63,
+              -3
+            ],
+            "block": "minecraft:air"
+          },
+          {
+            "pos": [
+              -3,
+              64,
+              -3
+            ],
+            "block": "minecraft:air"
+          },
+          {
+            "pos": [
+              -3,
+              65,
+              -3
+            ],
+            "block": "minecraft:air"
+          }
+        ]
+      }
+    }
+  ],
+  "startSource": {
+    "status": "reconstruction",
+    "ref": "research_data/adventure_solutions.txt:2005 and :2009",
+    "note": "the archived world has the tree grown (the walkthrough itself says NEED TO RESCAN WHEN TREE IS A SAPLING, line 2009), so the start puts a sapling where its trunk begins and removes the trunk above it. The crown is left to decay: all 157 oak leaves in the world are persistent=false, so they go once no log is near"
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -3,
+                61,
+                -3
+              ],
+              "is": "minecraft:oak_log"
+            }
+          ],
+          "latch": true
+        }
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:2005",
+        "note": "the text says the chest appears when the sapling has grown into a tree. The tree at -3 61 -3 stands next to the chest and its crown is over it, but the archived world has all three trees grown, so which of them was the sapling is a guess"
+      }
+    }
+  ]
+}

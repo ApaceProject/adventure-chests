@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "template": "72fd4a2c-4b0b-570a-91ee-841fc247201e",
+  "world": "743031c5-b754-42cd-98ad-dd7c7ebac768",
+  "name": "Frozen Library Tower",
+  "chest": {
+    "pos": [
+      0,
+      54,
+      -1
+    ],
+    "carrier": "minecraft:pearlescent_froglight[axis=x]",
+    "cover": "minecraft:water",
+    "rarity": "EPIC",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and two of its six neighbours are water, three are ice and the cave floor is bedrock"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:2327"
+      }
+    }
+  ]
+}

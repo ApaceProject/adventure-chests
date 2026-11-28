@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "template": "1cc905fd-b500-5790-85ce-9180410bf5c1",
+  "world": "b06cef02-6ddd-236c-9436-86f60008d365",
+  "name": "Wood Fort",
+  "chest": {
+    "pos": [
+      -1,
+      56,
+      0
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and three of its six neighbours are air, the others are ore"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": {
+          "within": [
+            [
+              -6,
+              52,
+              -6
+            ],
+            [
+              6,
+              58,
+              6
+            ]
+          ]
+        }
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:1409",
+        "note": "the text says the chest is revealed when the four skeletons in the iron bar cages are dead. The cages are in the dungeon at y 53, one on each side: skeletons at -4.5 -0.3, -0.3 4.6, 0.5 -4.7 and 4.4 -0.4. The box is the dungeon, x -6 to 6, y 52 to 58, z -6 to 6; the three skeletons at y 64 and the two zombies at y 60 are above it. Which skeletons sit in cages is read from their position, not from a tag"
+      }
+    }
+  ]
+}

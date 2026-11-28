@@ -250,7 +250,7 @@
       "source": {
         "status": "reconstruction",
         "ref": "research_data/adventure_solutions.txt:1347",
-        "note": "the text says to patch the leak so the water reaches the end of the glass tunnel, which opens the floor and reveals the chest and a skeleton. The water in the archived world is all source blocks, so water at the end alone would not prove anything: the cell in the glass wall at -2 62 1 where the water runs out must be filled, and the water must be at the end cell 1 62 2. Which blocks the floor consisted of is a guess: the stair inlay at y 59 over the chamber and the bedrock at y 58 under it are opened. The chamber and its skeleton are in the archived world from the start, so nothing is summoned"
+        "note": "the text says to patch the leak so the water reaches the end of the glass tunnel, which opens the floor and reveals the chest and a skeleton. In the archived world the water is all source blocks, and in the repaired revision it is flowing water that nothing has started, so water at the end cell 1 62 2 can come without a patch. The cell in the glass wall at -2 62 1 where the water runs out is therefore the real test: it must hold something that is not water. The end test is kept because the text names it. Which blocks the floor consisted of is a guess: the stair inlay at y 59 over the chamber and the bedrock at y 58 under it are opened. The chamber and its skeleton are in the archived world from the start, so nothing is summoned"
       }
     }
   ]

@@ -132,9 +132,10 @@ that is on whichever way it faces.
 Definitions are read from `config/adventure_chests/<templateId>.json`. If there is no such file, the mod looks for
 `/adventure_chests/definitions/<templateId>.json` inside its jar. The jar holds the definitions of eight adventures
 that wait for all the mobs (under their world uuid and, where there is one, under the id of their repaired revision),
-and of six that follow their walkthrough: Wood Fort and Frozen Library Tower (all mobs), Pyromaniac (the skeletons in
-one room), Chiseled Stone Falls (a sapling that grows), Aqua Library (a lever) and The Viaduct (the water at the end of
-the tunnel).
+and of six that follow their walkthrough, each under its world uuid and its repaired revision id: Wood Fort (the caged
+skeletons) and Frozen Library Tower (all mobs), Pyromaniac (the skeletons in one room), Chiseled Stone Falls (a
+sapling that grows), Aqua Library (a lever that opens the wall of the chest niche) and The Viaduct (the water at the
+end of the tunnel).
 
 ## Compatibility
 

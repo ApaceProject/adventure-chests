@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "template": "e53622a6-8631-541d-b1f1-ff5b94965e5d",
+  "world": "3f2dde7d-e218-43fb-3c6e-351109a32add",
+  "name": "Pyromaniac",
+  "chest": {
+    "pos": [
+      -2,
+      48,
+      1
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and five of its six neighbours are air with redstone ore below"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": {
+          "within": [
+            [
+              2,
+              50,
+              -10
+            ],
+            [
+              8,
+              58,
+              -3
+            ]
+          ]
+        }
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:1491",
+        "note": "the text says the skeletons in the area below and to the left. Left is +x in this world (the chests the walkthroughs call left lie at +x) and below is taken as -z, the near side, which makes it the plank room with five skeletons at x 3 to 5, z -8 to -5. The box is that room with its walls, x 2 to 8, z -10 to -3; the other three skeletons are at x -3 and x -1, the zombies at z -1 and the creepers at x -4, all outside it. The mobs in the box are fixed when the first one is seen, so one that leaves the room still counts"
+      }
+    }
+  ]
+}

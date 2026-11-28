@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "template": "ff1200a8-2f3c-5d79-a922-e7c26a4e16d8",
+  "world": "5bde1857-63b7-194d-8381-7e2bd2a15542",
+  "name": "Aqua Library",
+  "chest": {
+    "pos": [
+      -12,
+      53,
+      -1
+    ],
+    "carrier": "minecraft:pearlescent_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "EPIC",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and it sits in a closed niche of oak planks with the diamond ore beside it, and the only side towards the library is a wall of four bookshelves at x -10"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -6,
+                53,
+                -3
+              ],
+              "is": "minecraft:lever[powered=true]"
+            }
+          ],
+          "latch": true
+        }
+      },
+      "then": [
+        {
+          "setBlocks": {
+            "cells": [
+              {
+                "pos": [
+                  -10,
+                  53,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  -10,
+                  53,
+                  -1
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  -10,
+                  54,
+                  -2
+                ],
+                "block": "minecraft:air"
+              },
+              {
+                "pos": [
+                  -10,
+                  54,
+                  -1
+                ],
+                "block": "minecraft:air"
+              }
+            ]
+          }
+        },
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:2223",
+        "note": "the text says to flip the switch facing the carpet. There are two levers, both on the bookshelf at -7 53 -3: one at -6 53 -3 facing east and one at -7 53 -2 facing south. The carpet is at x -3 to 1, z -3 to 1, which only the east one faces, so that is the one used; this is a guess. The archived world has no pistons or redstone dust, only the two levers, one redstone torch and one redstone lamp, so the mechanism of the hidden wall is not there. The niche of the chest (x -12 to -11, z -2 to -1) is closed on the library side by four bookshelves at x -10, y 53 and 54, z -2 and -1; the rule removes those and then reveals the chest. That is a reconstruction of what the wall did"
+      }
+    }
+  ]
+}
