@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "template": "6a2b29cb-8844-5cf8-8e56-fbae32d88849",
+  "world": "be36e16d-610a-4d30-3f42-e2eaec949bb2",
+  "name": "Skeleton Bunker",
+  "chest": {
+    "pos": [
+      -2,
+      60,
+      1
+    ],
+    "carrier": "minecraft:pearlescent_froglight[axis=x]",
+    "hidden": "minecraft:dirt",
+    "rarity": "EPIC",
+    "source": {
+      "status": "reconstruction",
+      "ref": "adventure-chests.json, the chest position inferred for this world; the chest block is in the archived and the repaired zip at this cell",
+      "note": "hidden is the block the archived world has at this cell (dirt); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:2239"
+      }
+    }
+  ]
+}

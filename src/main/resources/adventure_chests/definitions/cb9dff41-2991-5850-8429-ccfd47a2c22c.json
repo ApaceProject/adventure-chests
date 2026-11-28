@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "template": "cb9dff41-2991-5850-8429-ccfd47a2c22c",
+  "world": "798e8078-0afb-07eb-56af-3e3b91b234f4",
+  "name": "Stone Pit",
+  "chest": {
+    "pos": [
+      -1,
+      52,
+      3
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "hidden": "minecraft:stone",
+    "rarity": "RARE",
+    "source": {
+      "status": "reconstruction",
+      "ref": "adventure-chests.json, the chest position inferred for this world; the chest block is in the archived and the repaired zip at this cell",
+      "note": "hidden is the block the archived world has at this cell (stone); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:2144"
+      }
+    }
+  ]
+}

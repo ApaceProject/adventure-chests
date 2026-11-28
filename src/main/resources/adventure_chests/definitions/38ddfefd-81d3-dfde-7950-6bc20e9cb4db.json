@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "template": "38ddfefd-81d3-dfde-7950-6bc20e9cb4db",
+  "world": "38ddfefd-81d3-dfde-7950-6bc20e9cb4db",
+  "name": "Melon Golem Igloo",
+  "chest": {
+    "pos": [
+      -2,
+      60,
+      0
+    ],
+    "carrier": "minecraft:ochre_froglight[axis=z]",
+    "hidden": "minecraft:air",
+    "rarity": "UNCOMMON",
+    "source": {
+      "status": "reconstruction",
+      "ref": "adventure-chests.json, the chest position inferred for this world; the chest block is in the archived and the repaired zip at this cell",
+      "note": "hidden is the block the archived world has at this cell (air); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:247"
+      }
+    }
+  ]
+}

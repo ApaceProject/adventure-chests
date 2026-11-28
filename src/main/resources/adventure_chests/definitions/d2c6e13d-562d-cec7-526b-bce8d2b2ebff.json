@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "template": "d2c6e13d-562d-cec7-526b-bce8d2b2ebff",
+  "world": "d2c6e13d-562d-cec7-526b-bce8d2b2ebff",
+  "name": "Jungle Sinkhole",
+  "chest": {
+    "pos": [
+      -7,
+      51,
+      7
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "hidden": "minecraft:dirt",
+    "rarity": "RARE",
+    "source": {
+      "status": "reconstruction",
+      "ref": "adventure-chests.json, the chest position inferred for this world; the chest block is in the archived and the repaired zip at this cell",
+      "note": "hidden is the block the archived world has at this cell (dirt); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:2017"
+      }
+    }
+  ]
+}

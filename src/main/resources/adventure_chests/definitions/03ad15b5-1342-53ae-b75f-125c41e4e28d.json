@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "template": "03ad15b5-1342-53ae-b75f-125c41e4e28d",
+  "world": "9b474f86-c8a8-08c4-833a-61aa9b842ace",
+  "name": "Lava Fall",
+  "chest": {
+    "pos": [
+      -2,
+      51,
+      0
+    ],
+    "carrier": "minecraft:ochre_froglight[axis=z]",
+    "hidden": "minecraft:water",
+    "rarity": "UNCOMMON",
+    "source": {
+      "status": "reconstruction",
+      "ref": "adventure-chests.json, the chest position inferred for this world; the chest block is in the archived and the repaired zip at this cell",
+      "note": "hidden is the block the archived world has at this cell (water); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "documented",
+        "ref": "research_data/adventure_solutions.txt:291"
+      }
+    }
+  ]
+}
