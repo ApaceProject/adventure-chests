@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "template": "ae165f35-fa96-02cd-739f-8e84bb927a23",
+  "world": "ae165f35-fa96-02cd-739f-8e84bb927a23",
+  "name": "Pillar of Gold",
+  "chest": {
+    "pos": [
+      0,
+      22,
+      3
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "hidden": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "archive",
+      "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
+      "note": "hidden is a guess: the archived block at the cell is the chest itself, and five of its six neighbours are air with stone below, so it stands in open air"
+    }
+  },
+  "rules": [
+    {
+      "id": "chest",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "reconstruction",
+        "ref": "research_data/adventure_solutions.txt:1717",
+        "note": "the text says the chest is available right away; waiting for all mobs is a design choice"
+      }
+    }
+  ]
+}

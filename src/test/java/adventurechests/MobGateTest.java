@@ -218,6 +218,6 @@ class MobGateTest
 				count++;
 			}
 		}
-		assertEquals(13, count);
+		assertEquals(14, count);
 	}
 }

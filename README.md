@@ -100,8 +100,8 @@ settle time). Mobs are only counted while a player is in the dimension. An adven
 that has the condition.
 
 Definitions are read from `config/adventure_chests/<templateId>.json`. If there is no such file, the mod looks for
-`/adventure_chests/definitions/<templateId>.json` inside its jar. The jar holds the definitions of seven adventures
-whose solution is to kill all the mobs (under their world uuid and, where there is one, under the id of their
+`/adventure_chests/definitions/<templateId>.json` inside its jar. The jar holds the definitions of eight adventures
+that wait for all the mobs (under their world uuid and, where there is one, under the id of their
 repaired revision).
 
 ## Compatibility
