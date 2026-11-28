@@ -10,12 +10,12 @@
       3
     ],
     "carrier": "minecraft:verdant_froglight[axis=x]",
-    "hidden": "minecraft:air",
+    "cover": "minecraft:air",
     "rarity": "RARE",
     "source": {
       "status": "archive",
       "ref": "adventure-chests.json and manifest.json, the chest block in the archived zip at this cell",
-      "note": "hidden is a guess: the archived block at the cell is the chest itself, and five of its six neighbours are air with stone below, so it stands in open air"
+      "note": "cover is a guess: the archived block at the cell is the chest itself, and five of its six neighbours are air with stone below, so it stands in open air"
     }
   },
   "rules": [

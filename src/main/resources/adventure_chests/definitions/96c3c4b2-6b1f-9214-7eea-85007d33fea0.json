@@ -10,12 +10,12 @@
       -2
     ],
     "carrier": "minecraft:ochre_froglight[axis=z]",
-    "hidden": "minecraft:sandstone",
+    "cover": "minecraft:sandstone",
     "rarity": "UNCOMMON",
     "source": {
       "status": "reconstruction",
       "ref": "adventure-chests.json, the chest position inferred for this world; the chest block is in the archived and the repaired zip at this cell",
-      "note": "hidden is the block the archived world has at this cell (sandstone); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
+      "note": "cover is the block the archived world has at this cell (sandstone); the cell holds the chest block until the mobs are cleared and this block after the mod hides it"
     }
   },
   "rules": [
