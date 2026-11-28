@@ -38,7 +38,7 @@
     }
   ],
   "gaps": [
-    {"kind": "undriven", "what": "a lamp that nothing lights", "ref": "the original world"},
+    {"kind": "undriven", "what": "a lamp that nothing lights", "ref": "the archived world"},
     {"kind": "described", "what": "a sound that nothing plays", "ref": "the chest's wiki page"}
   ]
 }

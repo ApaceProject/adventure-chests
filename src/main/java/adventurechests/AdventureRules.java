@@ -243,6 +243,8 @@ final class AdventureRules<S>
 		int next = 0;
 		int failures = 0;
 		boolean fired = false;
+		@Nullable
+		Set<Object> members = null;
 
 		RuleState(Rule<S> rule)
 		{
@@ -262,9 +264,6 @@ final class AdventureRules<S>
 			}
 			return true;
 		}
-
-		@Nullable
-		Set<Object> members = null;
 
 		int remaining(List<Mob> mobs)
 		{

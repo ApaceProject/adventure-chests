@@ -220,6 +220,23 @@ class MobGateTest
 	}
 
 	@Test
+	void everyChunkOfTheRegionIsPartOfTheLoadCheck() throws Invalid
+	{
+		AdventureDefinition<String> definition = AdventureDefinition.parse(regionDefinition("[[-6, 52, -6], [40, 58, 6]]"), TEMPLATE, STATES);
+		List<AdventureDefinition.Cell> cells = definition.rules.get(0).cells();
+		assertTrue(cells.contains(new AdventureDefinition.Cell(-6, 52, -6)));
+		assertTrue(cells.contains(new AdventureDefinition.Cell(10, 52, -6)));
+		assertTrue(cells.contains(new AdventureDefinition.Cell(26, 52, 6)));
+		assertTrue(cells.contains(new AdventureDefinition.Cell(40, 52, 6)));
+
+		AdventureRules<String> rules = new AdventureRules<>("i", definition);
+		FakeWorld world = world(2);
+		world.unloaded.add(List.of(40 >> 4, 6 >> 4));
+		run(rules, world, 1, 2000);
+		assertEquals(0, world.hostileCounts, "a chunk of the region is not loaded, so nothing is sampled");
+	}
+
+	@Test
 	void aBadRegionIsRefused()
 	{
 		refused(regionDefinition("[[1, 50, 0]]"), "is not two cells");

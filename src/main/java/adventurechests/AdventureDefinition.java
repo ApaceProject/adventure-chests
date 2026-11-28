@@ -606,6 +606,27 @@ final class AdventureDefinition<S>
 
 	record Region(Cell min, Cell max)
 	{
+		List<Cell> chunkCells()
+		{
+			List<Cell> cells = new ArrayList<>();
+			for (int x = this.min.x(); ; x = Math.min(x + 16, this.max.x()))
+			{
+				for (int z = this.min.z(); ; z = Math.min(z + 16, this.max.z()))
+				{
+					cells.add(new Cell(x, this.min.y(), z));
+					if (z == this.max.z())
+					{
+						break;
+					}
+				}
+				if (x == this.max.x())
+				{
+					break;
+				}
+			}
+			return cells;
+		}
+
 		boolean contains(Cell cell)
 		{
 			return cell.x() >= this.min.x() && cell.x() <= this.max.x()
@@ -642,6 +663,10 @@ final class AdventureDefinition<S>
 			for (Action<S> action : this.then)
 			{
 				cells.addAll(action.cells());
+			}
+			if (this.mobs != null && this.mobs.region() != null)
+			{
+				cells.addAll(this.mobs.region().chunkCells());
 			}
 			return cells;
 		}
