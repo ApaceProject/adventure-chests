@@ -25,8 +25,10 @@ final class AdventureRules<S>
 	private final AdventureDefinition<S> definition;
 	private final List<RuleState<S>> rules = new ArrayList<>();
 	private boolean off = false;
-	private boolean hidden;
-	private int hideFailures = 0;
+	private final List<Action<S>> steps;
+	private boolean started;
+	private int startNext = 0;
+	private int startFailures = 0;
 
 	AdventureRules(String instanceId, AdventureDefinition<S> definition)
 	{
@@ -36,7 +38,8 @@ final class AdventureRules<S>
 		{
 			this.rules.add(new RuleState<>(rule));
 		}
-		this.hidden = !definition.hidesChest();
+		this.steps = definition.startSteps();
+		this.started = this.steps.isEmpty();
 	}
 
 	void tick(long tick, World<S> world)
@@ -46,7 +49,7 @@ final class AdventureRules<S>
 			return;
 		}
 
-		if (!this.hidden && !this.hide(world))
+		if (!this.started && !this.begin(world))
 		{
 			return;
 		}
@@ -104,42 +107,54 @@ final class AdventureRules<S>
 		return this.off;
 	}
 
-	private boolean hide(World<S> world)
+	private boolean begin(World<S> world)
 	{
-		AdventureDefinition.Chest<S> chest = this.definition.chest;
-		if (!world.isLoaded(chest.pos()))
+		for (Action<S> step : this.steps)
 		{
-			return false;
+			for (Cell cell : step.cells())
+			{
+				if (!world.isLoaded(cell))
+				{
+					return false;
+				}
+			}
 		}
 
-		if (!world.isChest(world.get(chest.pos())))
+		AdventureDefinition.Chest<S> chest = this.definition.chest;
+		if (this.startNext == 0 && this.definition.hidesChest() && !world.isChest(world.get(chest.pos())))
 		{
 			this.off = true;
-			AdventureChests.LOGGER.warn("The chest of {} is not at {} in instance {}, so it is not hidden and the rules of that instance are off", this.definition.name, chest.pos(), this.instanceId);
+			AdventureChests.LOGGER.warn("The chest of {} is not at {} in instance {}, so it is not covered and the rules of that instance are off", this.definition.name, chest.pos(), this.instanceId);
 			return false;
 		}
 
-		try
+		while (this.startNext < this.steps.size())
 		{
-			world.set(chest.pos(), chest.hidden());
-		}
-		catch (Throwable throwable)
-		{
-			this.hideFailures++;
-			if (this.hideFailures >= MAX_FAILURES)
+			Action<S> step = this.steps.get(this.startNext);
+			try
 			{
-				this.off = true;
-				AdventureChests.LOGGER.error("Hiding the chest of {} at {} failed {} times in instance {} ({}), it stays where it is and the rules of that instance are off", this.definition.name, chest.pos(), this.hideFailures, this.instanceId, throwable.toString());
+				step.run(world);
 			}
-			else
+			catch (Throwable throwable)
 			{
-				AdventureChests.LOGGER.warn("Hiding the chest of {} at {} failed in instance {} ({}), it is tried again at the next evaluation", this.definition.name, chest.pos(), this.instanceId, throwable.toString());
+				this.startFailures++;
+				if (this.startFailures >= MAX_FAILURES)
+				{
+					this.off = true;
+					AdventureChests.LOGGER.error("Start step {} ({}) of {} failed {} times in instance {} ({}), the rules of that instance are off", this.startNext + 1, step, this.definition.name, this.startFailures, this.instanceId, throwable.toString());
+				}
+				else
+				{
+					AdventureChests.LOGGER.warn("Start step {} ({}) of {} failed in instance {} ({}), it is tried again at the next evaluation", this.startNext + 1, step, this.definition.name, this.instanceId, throwable.toString());
+				}
+				return false;
 			}
-			return false;
+			this.startNext++;
+			this.startFailures = 0;
 		}
 
-		this.hidden = true;
-		AdventureChests.LOGGER.info("The chest of {} at {} is hidden in instance {} until its rules hold", this.definition.name, chest.pos(), this.instanceId);
+		this.started = true;
+		AdventureChests.LOGGER.info("The start of {} is done in instance {}, the chest is covered until its rules hold", this.definition.name, this.instanceId);
 		return true;
 	}
 
@@ -187,6 +202,8 @@ final class AdventureRules<S>
 		boolean isChest(S state);
 
 		Optional<List<Mob>> hostiles();
+
+		void summon(String entity, double x, double y, double z);
 	}
 
 	private static final class Hostiles

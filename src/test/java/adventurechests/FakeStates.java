@@ -17,11 +17,14 @@ final class FakeStates implements AdventureDefinition.Resolver<String>
 			Map.entry("minecraft:water", Map.of()),
 			Map.entry("minecraft:red_wool", Map.of()),
 			Map.entry("minecraft:orange_wool", Map.of()),
-			Map.entry("minecraft:lever", Map.of("face", Set.of("floor", "wall", "ceiling"), "powered", Set.of("true", "false"))),
+			Map.entry("minecraft:oak_sapling", Map.of("stage", Set.of("0", "1"))),
+			Map.entry("minecraft:oak_log", Map.of("axis", Set.of("x", "y", "z"))),
+			Map.entry("minecraft:lever", Map.of("face", Set.of("floor", "wall", "ceiling"), "facing", Set.of("north", "south", "east", "west"), "powered", Set.of("true", "false"))),
 			Map.entry("minecraft:ochre_froglight", Map.of("axis", Set.of("x", "y", "z"))),
 			Map.entry("minecraft:verdant_froglight", Map.of("axis", Set.of("x", "y", "z"))),
 			Map.entry("minecraft:pearlescent_froglight", Map.of("axis", Set.of("x", "y", "z")))
 	);
+	private static final Set<String> ENTITIES = Set.of("minecraft:skeleton", "minecraft:zombie");
 	private static final Set<String> CHESTS = Set.of("minecraft:ochre_froglight[axis=x]", "minecraft:ochre_froglight[axis=z]", "minecraft:verdant_froglight[axis=x]", "minecraft:pearlescent_froglight[axis=x]", "minecraft:pearlescent_froglight[axis=z]");
 
 	@Override
@@ -52,6 +55,15 @@ final class FakeStates implements AdventureDefinition.Resolver<String>
 			throw new IllegalArgumentException(state + " is one of the chest blocks");
 		}
 		return state;
+	}
+
+	@Override
+	public void entity(String id)
+	{
+		if (!ENTITIES.contains(id))
+		{
+			throw new IllegalArgumentException("Unknown entity type '" + id + "'");
+		}
 	}
 
 	@Override

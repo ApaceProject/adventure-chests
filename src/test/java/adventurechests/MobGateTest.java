@@ -192,7 +192,7 @@ class MobGateTest
 	@Test
 	void mobsClearedNeedsAHiddenStateAndATrueOrFalse()
 	{
-		refused(definition(CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": true}, \"then\": [{\"chest\": {}}]}]"), "needs chest.hidden");
+		refused(definition(CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": true}, \"then\": [{\"chest\": {}}]}]"), "needs chest.cover");
 		refused(definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": \"yes\"}, \"then\": []}]"), "when.mobsCleared is not true or");
 		refused(definition(CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:ochre_froglight[axis=x]\"}", "[]"), "is one of the chest blocks");
 		refused(definition(CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:nothing\"}", "[]"), "chest.hidden");

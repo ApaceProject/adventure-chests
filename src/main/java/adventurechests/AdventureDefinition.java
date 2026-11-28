@@ -24,19 +24,32 @@ final class AdventureDefinition<S>
 	final String name;
 	@Nullable
 	final Chest<S> chest;
+	final List<Action<S>> start;
 	final List<Rule<S>> rules;
 
-	AdventureDefinition(String template, String name, @Nullable Chest<S> chest, List<Rule<S>> rules)
+	AdventureDefinition(String template, String name, @Nullable Chest<S> chest, List<Action<S>> start, List<Rule<S>> rules)
 	{
 		this.template = template;
 		this.name = name;
 		this.chest = chest;
+		this.start = start;
 		this.rules = rules;
 	}
 
 	boolean hidesChest()
 	{
-		return this.chest != null && this.chest.hidden() != null;
+		return this.chest != null && this.chest.cover() != null;
+	}
+
+	List<Action<S>> startSteps()
+	{
+		List<Action<S>> steps = new ArrayList<>();
+		if (this.hidesChest())
+		{
+			steps.add(new CoverChest<>(this.chest));
+		}
+		steps.addAll(this.start);
+		return steps;
 	}
 
 	static <S> AdventureDefinition<S> parse(String json, String templateId, Resolver<S> resolver) throws Invalid
@@ -69,6 +82,8 @@ final class AdventureDefinition<S>
 		String name = isMissing(definition.get("name")) ? templateId : string(definition.get("name"), "name");
 		Chest<S> chest = isMissing(definition.get("chest")) ? null : chest(definition.get("chest"), resolver);
 
+		List<Action<S>> start = isMissing(definition.get("start")) ? List.of() : List.copyOf(actions(array(definition.get("start"), "start"), "start", chest, resolver, false));
+
 		List<Rule<S>> rules = new ArrayList<>();
 		Set<String> ids = new HashSet<>();
 		JsonArray array = array(definition.get("rules"), "rules");
@@ -87,7 +102,7 @@ final class AdventureDefinition<S>
 			rules.add(rule(id.getAsString(), rule, chest, resolver));
 		}
 
-		return new AdventureDefinition<>(template, name, chest, List.copyOf(rules));
+		return new AdventureDefinition<>(template, name, chest, start, List.copyOf(rules));
 	}
 
 	private static <S> Chest<S> chest(JsonElement element, Resolver<S> resolver) throws Invalid
@@ -104,19 +119,24 @@ final class AdventureDefinition<S>
 		{
 			throw new Invalid("chest.carrier: " + exception.getMessage());
 		}
-		S hidden = null;
-		if (!isMissing(chest.get("hidden")))
+		if (chest.has("cover") && chest.has("hidden"))
+		{
+			throw new Invalid("chest has both cover and hidden, which is its old name");
+		}
+		String coverKey = chest.has("cover") ? "cover" : "hidden";
+		S cover = null;
+		if (!isMissing(chest.get(coverKey)))
 		{
 			try
 			{
-				hidden = resolver.plain(string(chest.get("hidden"), "chest.hidden"));
+				cover = resolver.plain(string(chest.get(coverKey), "chest." + coverKey));
 			}
 			catch (IllegalArgumentException exception)
 			{
-				throw new Invalid("chest.hidden: " + exception.getMessage());
+				throw new Invalid("chest." + coverKey + ": " + exception.getMessage());
 			}
 		}
-		return new Chest<>(pos, carrierState, hidden);
+		return new Chest<>(pos, carrierState, cover);
 	}
 
 	private static <S> Rule<S> rule(String id, JsonObject rule, @Nullable Chest<S> chest, Resolver<S> resolver) throws Invalid
@@ -141,37 +161,130 @@ final class AdventureDefinition<S>
 			}
 		}
 
-		List<Action<S>> then = new ArrayList<>();
-		JsonArray actions = array(rule.get("then"), what + ": then");
-		for (int index = 0; index < actions.size(); index++)
+		List<Action<S>> then = actions(array(rule.get("then"), what + ": then"), what, chest, resolver, true);
+
+		if (mobs != null && chest != null && chest.cover() == null)
 		{
-			JsonObject action = object(actions.get(index), what + ": action " + (index + 1));
+			throw new Invalid(what + ": when.mobsCleared needs chest.cover (chest.hidden in older files), the block that fills the chest's cell until the mobs are cleared");
+		}
+
+		return new Rule<>(id, blocks, mobs, List.copyOf(then));
+	}
+
+	private static <S> List<Action<S>> actions(JsonArray array, String what, @Nullable Chest<S> chest, Resolver<S> resolver, boolean allowChest) throws Invalid
+	{
+		List<Action<S>> actions = new ArrayList<>();
+		for (int index = 0; index < array.size(); index++)
+		{
+			JsonObject action = object(array.get(index), what + ": action " + (index + 1));
 			if (action.size() != 1)
 			{
 				throw new Invalid(what + ": action " + (index + 1) + " must name one action");
 			}
 			Map.Entry<String, JsonElement> entry = action.entrySet().iterator().next();
-			if (!entry.getKey().equals("chest"))
+			String name = what + ": the " + entry.getKey() + " action";
+			switch (entry.getKey())
 			{
-				throw new Invalid(what + ": " + entry.getKey() + " is not an action this version knows (chest)");
+				case "chest" ->
+				{
+					if (!allowChest)
+					{
+						throw new Invalid(what + ": chest is not an action of start, the chest is covered with chest.cover");
+					}
+					if (object(entry.getValue(), name).size() != 0)
+					{
+						throw new Invalid(what + ": the chest action takes no fields, it places chest.carrier at chest.pos");
+					}
+					if (chest == null)
+					{
+						throw new Invalid(what + ": a chest action, but the definition has no chest");
+					}
+					actions.add(new PlaceChest<>(chest));
+				}
+				case "setBlocks" -> actions.add(setBlocks(object(entry.getValue(), name), name, resolver));
+				case "summon" -> actions.add(summon(object(entry.getValue(), name), name, resolver));
+				default -> throw new Invalid(what + ": " + entry.getKey() + " is not an action this version knows (chest, setBlocks, summon)");
 			}
-			if (object(entry.getValue(), what + ": the chest action").size() != 0)
-			{
-				throw new Invalid(what + ": the chest action takes no fields, it places chest.carrier at chest.pos");
-			}
-			if (chest == null)
-			{
-				throw new Invalid(what + ": a chest action, but the definition has no chest");
-			}
-			then.add(new PlaceChest<>(chest));
 		}
+		return actions;
+	}
 
-		if (mobs != null && chest != null && chest.hidden() == null)
+	private static <S> SetBlocks<S> setBlocks(JsonObject action, String what, Resolver<S> resolver) throws Invalid
+	{
+		for (String key : action.keySet())
 		{
-			throw new Invalid(what + ": when.mobsCleared needs chest.hidden, the block that holds the chest's cell until the mobs are cleared");
+			if (!key.equals("cells"))
+			{
+				throw new Invalid(what + "." + key + " is not a field of setBlocks (cells)");
+			}
 		}
+		JsonArray array = array(action.get("cells"), what + ".cells");
+		if (array.isEmpty())
+		{
+			throw new Invalid(what + " has no cells");
+		}
+		List<Cell> cells = new ArrayList<>();
+		List<S> states = new ArrayList<>();
+		for (JsonElement element : array)
+		{
+			JsonObject cell = element.isJsonObject() ? element.getAsJsonObject() : null;
+			if (cell == null || !cell.has("pos") || !cell.has("block") || cell.size() != 2)
+			{
+				throw new Invalid(what + ": cell " + element + " is not {pos, block}");
+			}
+			Cell pos = cell(cell.get("pos"), what + ": cell", resolver);
+			try
+			{
+				states.add(resolver.plain(string(cell.get("block"), what + ": cell " + pos + " block")));
+			}
+			catch (IllegalArgumentException exception)
+			{
+				throw new Invalid(what + ": cell " + pos + ": " + exception.getMessage());
+			}
+			cells.add(pos);
+		}
+		return new SetBlocks<>(List.copyOf(cells), List.copyOf(states));
+	}
 
-		return new Rule<>(id, blocks, mobs, List.copyOf(then));
+	private static <S> Summon<S> summon(JsonObject action, String what, Resolver<S> resolver) throws Invalid
+	{
+		for (String key : action.keySet())
+		{
+			if (!key.equals("entity") && !key.equals("pos"))
+			{
+				throw new Invalid(what + "." + key + " is not a field of summon (entity, pos)");
+			}
+		}
+		String entity = string(action.get("entity"), what + ".entity");
+		try
+		{
+			resolver.entity(entity);
+		}
+		catch (IllegalArgumentException exception)
+		{
+			throw new Invalid(what + ".entity: " + exception.getMessage());
+		}
+		JsonElement pos = action.get("pos");
+		if (pos == null || !pos.isJsonArray() || pos.getAsJsonArray().size() != 3)
+		{
+			throw new Invalid(what + ".pos " + pos + " is not a position [x, y, z]");
+		}
+		double[] at = new double[3];
+		for (int index = 0; index < 3; index++)
+		{
+			JsonElement value = pos.getAsJsonArray().get(index);
+			if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+			{
+				throw new Invalid(what + ".pos " + pos + " is not a position [x, y, z]");
+			}
+			at[index] = value.getAsDouble();
+		}
+		Cell cell = new Cell((int) Math.floor(at[0]), (int) Math.floor(at[1]), (int) Math.floor(at[2]));
+		if (!resolver.inWorld(cell))
+		{
+			throw new Invalid(what + ".pos " + cell + " is outside the world");
+		}
+		return new Summon<>(entity, at[0], at[1], at[2]);
 	}
 
 	private static <S> MobGate mobGate(JsonElement element, String what, Resolver<S> resolver) throws Invalid
@@ -361,6 +474,8 @@ final class AdventureDefinition<S>
 		S plain(String state);
 
 		boolean inWorld(Cell cell);
+
+		void entity(String id);
 	}
 
 	record Cell(int x, int y, int z)
@@ -372,7 +487,7 @@ final class AdventureDefinition<S>
 		}
 	}
 
-	record Chest<S>(Cell pos, S carrier, @Nullable S hidden)
+	record Chest<S>(Cell pos, S carrier, @Nullable S cover)
 	{
 	}
 
@@ -420,6 +535,72 @@ final class AdventureDefinition<S>
 		public String toString()
 		{
 			return "chest";
+		}
+	}
+
+	record CoverChest<S>(Chest<S> chest) implements Action<S>
+	{
+		@Override
+		public List<Cell> cells()
+		{
+			return List.of(this.chest.pos());
+		}
+
+		@Override
+		public void run(AdventureRules.World<S> world)
+		{
+			world.set(this.chest.pos(), this.chest.cover());
+		}
+
+		@Override
+		public String toString()
+		{
+			return "cover";
+		}
+	}
+
+	record SetBlocks<S>(List<Cell> positions, List<S> states) implements Action<S>
+	{
+		@Override
+		public List<Cell> cells()
+		{
+			return this.positions;
+		}
+
+		@Override
+		public void run(AdventureRules.World<S> world)
+		{
+			for (int index = 0; index < this.positions.size(); index++)
+			{
+				world.set(this.positions.get(index), this.states.get(index));
+			}
+		}
+
+		@Override
+		public String toString()
+		{
+			return "setBlocks";
+		}
+	}
+
+	record Summon<S>(String entity, double x, double y, double z) implements Action<S>
+	{
+		@Override
+		public List<Cell> cells()
+		{
+			return List.of(new Cell((int) Math.floor(this.x), (int) Math.floor(this.y), (int) Math.floor(this.z)));
+		}
+
+		@Override
+		public void run(AdventureRules.World<S> world)
+		{
+			world.summon(this.entity, this.x, this.y, this.z);
+		}
+
+		@Override
+		public String toString()
+		{
+			return "summon";
 		}
 	}
 

@@ -8,11 +8,15 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.command.argument.BlockArgumentParser;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Property;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
@@ -196,6 +200,7 @@ final class InstanceRules
 		}
 
 		Path file = folder.resolve(instance.templateId + SUFFIX);
+		String source = file.toString();
 		String json;
 		try
 		{
@@ -212,7 +217,7 @@ final class InstanceRules
 				}
 				return null;
 			}
-			file = Path.of("adventure-chests.jar", BUNDLED.substring(1) + instance.templateId + SUFFIX);
+			source = "the jar resource " + BUNDLED + instance.templateId + SUFFIX;
 		}
 		catch (IOException exception)
 		{
@@ -223,12 +228,12 @@ final class InstanceRules
 		try
 		{
 			AdventureDefinition<BlockState> definition = AdventureDefinition.parse(json, instance.templateId, new Resolver(world));
-			AdventureChests.LOGGER.info("Loaded the definition of {} from {} for instance {}, rules {}", definition.name, file, instanceId, definition.rules.stream().map(AdventureDefinition.Rule::id).toList());
+			AdventureChests.LOGGER.info("Loaded the definition of {} from {} for instance {}, rules {}", definition.name, source, instanceId, definition.rules.stream().map(AdventureDefinition.Rule::id).toList());
 			return new AdventureRules<>(instanceId, definition);
 		}
 		catch (AdventureDefinition.Invalid exception)
 		{
-			AdventureChests.LOGGER.error("Refused the definition {} for instance {}: {}; it runs without rules", file, instanceId, exception.getMessage());
+			AdventureChests.LOGGER.error("Refused the definition {} for instance {}: {}; it runs without rules", source, instanceId, exception.getMessage());
 			return null;
 		}
 	}
@@ -313,6 +318,16 @@ final class InstanceRules
 			return this.world.isInBuildLimit(new BlockPos(cell.x(), cell.y(), cell.z()));
 		}
 
+		@Override
+		public void entity(String id)
+		{
+			Identifier identifier = Identifier.tryParse(id);
+			if (identifier == null || !Registries.ENTITY_TYPE.containsId(identifier))
+			{
+				throw new IllegalArgumentException("Unknown entity type '" + id + "'");
+			}
+		}
+
 		private static BlockArgumentParser.BlockResult parse(String state)
 		{
 			StringReader reader = new StringReader(state);
@@ -380,6 +395,27 @@ final class InstanceRules
 				}
 			}
 			return Optional.of(hostiles);
+		}
+
+		@Override
+		public void summon(String id, double x, double y, double z)
+		{
+			EntityType<?> type = Registries.ENTITY_TYPE.get(Identifier.tryParse(id));
+			Entity entity = type.create(this.world);
+			if (entity == null)
+			{
+				throw new IllegalStateException(id + " cannot be created");
+			}
+			entity.refreshPositionAndAngles(x, y, z, 0.0F, 0.0F);
+			if (entity instanceof MobEntity mob)
+			{
+				mob.initialize(this.world, this.world.getLocalDifficulty(mob.getBlockPos()), SpawnReason.EVENT, null, null);
+				mob.setPersistent();
+			}
+			if (!this.world.spawnNewEntityAndPassengers(entity))
+			{
+				throw new IllegalStateException("the world would not take " + id + " at " + x + " " + y + " " + z);
+			}
 		}
 
 		@Override
