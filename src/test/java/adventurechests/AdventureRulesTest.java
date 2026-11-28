@@ -42,6 +42,7 @@ class AdventureRulesTest
 		final Map<Cell, Integer> failing = new HashMap<>();
 		final List<String> sets = new ArrayList<>();
 		final List<String> summoned = new ArrayList<>();
+		final List<String> sounds = new ArrayList<>();
 		int failures = 0;
 		int hostiles = 0;
 		int hostileCounts = 0;
@@ -77,6 +78,12 @@ class AdventureRulesTest
 		public boolean isChest(String state)
 		{
 			return state.startsWith("minecraft:ochre_froglight") || state.startsWith("minecraft:verdant_froglight") || state.startsWith("minecraft:pearlescent_froglight");
+		}
+
+		@Override
+		public void playSound(String sound, double x, double y, double z, float volume, float pitch)
+		{
+			this.sounds.add(sound + " " + x + " " + y + " " + z + " " + volume + " " + pitch);
 		}
 
 		@Override

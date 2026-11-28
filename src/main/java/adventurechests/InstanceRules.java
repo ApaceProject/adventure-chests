@@ -13,6 +13,8 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.registry.Registries;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Property;
@@ -319,6 +321,16 @@ final class InstanceRules
 		}
 
 		@Override
+		public void sound(String id)
+		{
+			Identifier identifier = Identifier.tryParse(id);
+			if (identifier == null || !Registries.SOUND_EVENT.containsId(identifier))
+			{
+				throw new IllegalArgumentException("Unknown sound event '" + id + "'");
+			}
+		}
+
+		@Override
 		public void entity(String id)
 		{
 			Identifier identifier = Identifier.tryParse(id);
@@ -395,6 +407,13 @@ final class InstanceRules
 				}
 			}
 			return Optional.of(hostiles);
+		}
+
+		@Override
+		public void playSound(String id, double x, double y, double z, float volume, float pitch)
+		{
+			SoundEvent sound = Registries.SOUND_EVENT.get(Identifier.tryParse(id));
+			this.world.playSound(null, x, y, z, sound, SoundCategory.BLOCKS, volume, pitch);
 		}
 
 		@Override

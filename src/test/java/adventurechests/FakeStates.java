@@ -24,6 +24,7 @@ final class FakeStates implements AdventureDefinition.Resolver<String>
 			Map.entry("minecraft:verdant_froglight", Map.of("axis", Set.of("x", "y", "z"))),
 			Map.entry("minecraft:pearlescent_froglight", Map.of("axis", Set.of("x", "y", "z")))
 	);
+	private static final Set<String> SOUNDS = Set.of("minecraft:block.piston.extend", "minecraft:block.lever.click");
 	private static final Set<String> ENTITIES = Set.of("minecraft:skeleton", "minecraft:zombie");
 	private static final Set<String> CHESTS = Set.of("minecraft:ochre_froglight[axis=x]", "minecraft:ochre_froglight[axis=z]", "minecraft:verdant_froglight[axis=x]", "minecraft:pearlescent_froglight[axis=x]", "minecraft:pearlescent_froglight[axis=z]");
 
@@ -55,6 +56,15 @@ final class FakeStates implements AdventureDefinition.Resolver<String>
 			throw new IllegalArgumentException(state + " is one of the chest blocks");
 		}
 		return state;
+	}
+
+	@Override
+	public void sound(String id)
+	{
+		if (!SOUNDS.contains(id))
+		{
+			throw new IllegalArgumentException("Unknown sound event '" + id + "'");
+		}
 	}
 
 	@Override

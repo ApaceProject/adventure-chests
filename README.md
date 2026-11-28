@@ -125,6 +125,8 @@ The actions, which a rule's `then` can use as well (`chest` only there):
 
 - `setBlocks`: `cells` is a list of `{"pos": [x, y, z], "block": "<block state>"}`. A chest block is refused.
 - `summon`: `{"entity": "minecraft:skeleton", "pos": [x, y, z]}`, the position can have decimals.
+- `sound`: `{"sound": "minecraft:block.piston.extend", "pos": [x, y, z], "volume": 1, "pitch": 1}` plays a sound event
+  at the position, to the players near it. Volume and pitch are optional.
 
 A block test in `when.blocks` compares only the properties it names, so `minecraft:lever[powered=true]` matches a lever
 that is on whichever way it faces.

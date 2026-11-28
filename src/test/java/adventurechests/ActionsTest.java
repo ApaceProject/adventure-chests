@@ -130,6 +130,34 @@ class ActionsTest
 	}
 
 	@Test
+	void aSoundIsPlayedAtItsPositionWhenTheRuleFiresAndOnlyOnce() throws Invalid
+	{
+		String then = "[{\"sound\": {\"sound\": \"minecraft:block.piston.extend\", \"pos\": [-9.5, 54, -1], \"volume\": 2}}, {\"chest\": {}}]";
+		AdventureRules<String> rules = rules(definition(COVERED, "[]", rule("{\"blocks\": {\"cells\": [{\"pos\": [6, 53, 2], \"is\": \"minecraft:lever[powered=true]\"}], \"latch\": true}}", then)));
+		FakeWorld world = world();
+		world.blocks.put(LEVER, "minecraft:lever[face=wall,facing=east,powered=false]");
+		run(rules, world, 1, 300);
+		assertTrue(world.sounds.isEmpty());
+
+		world.blocks.put(LEVER, "minecraft:lever[face=wall,facing=east,powered=true]");
+		run(rules, world, 301, 400);
+		assertEquals(List.of("minecraft:block.piston.extend -9.5 54.0 -1.0 2.0 1.0"), world.sounds);
+		run(rules, world, 401, 1000);
+		assertEquals(1, world.sounds.size());
+	}
+
+	@Test
+	void aBadSoundIsRefusedWhenTheFileIsRead()
+	{
+		String chest = COVERED;
+		refused(definition(chest, "[{\"sound\": {\"sound\": \"minecraft:nothing\", \"pos\": [1, 60, 1]}}]", "[]"), "Unknown sound event");
+		refused(definition(chest, "[{\"sound\": {\"sound\": \"minecraft:block.piston.extend\", \"pos\": [1, 60]}}]", "[]"), "is not a position");
+		refused(definition(chest, "[{\"sound\": {\"sound\": \"minecraft:block.piston.extend\", \"pos\": [1, 60, 1], \"volume\": 0}}]", "[]"), "is not above 0");
+		refused(definition(chest, "[{\"sound\": {\"sound\": \"minecraft:block.piston.extend\", \"pos\": [1, 60, 1], \"pitch\": 3}}]", "[]"), "is not 0.5 to 2");
+		refused(definition(chest, "[{\"sound\": {\"sound\": \"minecraft:block.piston.extend\", \"pos\": [1, 60, 1], \"loop\": true}}]", "[]"), "is not a field of sound");
+	}
+
+	@Test
 	void aBlockRuleMatchesOnlyThePropertiesItNames() throws Invalid
 	{
 		String when = "{\"blocks\": {\"cells\": [{\"pos\": [6, 53, 2], \"is\": \"minecraft:lever[powered=true]\"}]}}";

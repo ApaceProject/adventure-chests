@@ -204,6 +204,8 @@ final class AdventureRules<S>
 		Optional<List<Mob>> hostiles();
 
 		void summon(String entity, double x, double y, double z);
+
+		void playSound(String sound, double x, double y, double z, float volume, float pitch);
 	}
 
 	private static final class Hostiles

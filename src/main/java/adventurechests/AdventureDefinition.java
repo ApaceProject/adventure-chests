@@ -203,7 +203,8 @@ final class AdventureDefinition<S>
 				}
 				case "setBlocks" -> actions.add(setBlocks(object(entry.getValue(), name), name, resolver));
 				case "summon" -> actions.add(summon(object(entry.getValue(), name), name, resolver));
-				default -> throw new Invalid(what + ": " + entry.getKey() + " is not an action this version knows (chest, setBlocks, summon)");
+				case "sound" -> actions.add(sound(object(entry.getValue(), name), name, resolver));
+				default -> throw new Invalid(what + ": " + entry.getKey() + " is not an action this version knows (chest, setBlocks, summon, sound)");
 			}
 		}
 		return actions;
@@ -244,6 +245,75 @@ final class AdventureDefinition<S>
 			cells.add(pos);
 		}
 		return new SetBlocks<>(List.copyOf(cells), List.copyOf(states));
+	}
+
+	private static <S> Sound<S> sound(JsonObject action, String what, Resolver<S> resolver) throws Invalid
+	{
+		for (String key : action.keySet())
+		{
+			if (!key.equals("sound") && !key.equals("pos") && !key.equals("volume") && !key.equals("pitch"))
+			{
+				throw new Invalid(what + "." + key + " is not a field of sound (sound, pos, volume, pitch)");
+			}
+		}
+		String sound = string(action.get("sound"), what + ".sound");
+		try
+		{
+			resolver.sound(sound);
+		}
+		catch (IllegalArgumentException exception)
+		{
+			throw new Invalid(what + ".sound: " + exception.getMessage());
+		}
+		double[] at = position(action.get("pos"), what + ".pos");
+		Cell cell = new Cell((int) Math.floor(at[0]), (int) Math.floor(at[1]), (int) Math.floor(at[2]));
+		if (!resolver.inWorld(cell))
+		{
+			throw new Invalid(what + ".pos " + cell + " is outside the world");
+		}
+		float volume = (float) number(action.get("volume"), 1.0, what + ".volume");
+		float pitch = (float) number(action.get("pitch"), 1.0, what + ".pitch");
+		if (volume <= 0.0F || volume > 4.0F)
+		{
+			throw new Invalid(what + ".volume " + volume + " is not above 0 and at most 4");
+		}
+		if (pitch < 0.5F || pitch > 2.0F)
+		{
+			throw new Invalid(what + ".pitch " + pitch + " is not 0.5 to 2");
+		}
+		return new Sound<>(sound, at[0], at[1], at[2], volume, pitch);
+	}
+
+	private static double[] position(@Nullable JsonElement pos, String what) throws Invalid
+	{
+		if (pos == null || !pos.isJsonArray() || pos.getAsJsonArray().size() != 3)
+		{
+			throw new Invalid(what + " " + pos + " is not a position [x, y, z]");
+		}
+		double[] at = new double[3];
+		for (int index = 0; index < 3; index++)
+		{
+			JsonElement value = pos.getAsJsonArray().get(index);
+			if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+			{
+				throw new Invalid(what + " " + pos + " is not a position [x, y, z]");
+			}
+			at[index] = value.getAsDouble();
+		}
+		return at;
+	}
+
+	private static double number(@Nullable JsonElement element, double fallback, String what) throws Invalid
+	{
+		if (isMissing(element))
+		{
+			return fallback;
+		}
+		if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber())
+		{
+			throw new Invalid(what + " " + element + " is not a number");
+		}
+		return element.getAsDouble();
 	}
 
 	private static <S> Summon<S> summon(JsonObject action, String what, Resolver<S> resolver) throws Invalid
@@ -476,6 +546,8 @@ final class AdventureDefinition<S>
 		boolean inWorld(Cell cell);
 
 		void entity(String id);
+
+		void sound(String id);
 	}
 
 	record Cell(int x, int y, int z)
@@ -601,6 +673,27 @@ final class AdventureDefinition<S>
 		public String toString()
 		{
 			return "summon";
+		}
+	}
+
+	record Sound<S>(String sound, double x, double y, double z, float volume, float pitch) implements Action<S>
+	{
+		@Override
+		public List<Cell> cells()
+		{
+			return List.of(new Cell((int) Math.floor(this.x), (int) Math.floor(this.y), (int) Math.floor(this.z)));
+		}
+
+		@Override
+		public void run(AdventureRules.World<S> world)
+		{
+			world.playSound(this.sound, this.x, this.y, this.z, this.volume, this.pitch);
+		}
+
+		@Override
+		public String toString()
+		{
+			return "sound";
 		}
 	}
 
