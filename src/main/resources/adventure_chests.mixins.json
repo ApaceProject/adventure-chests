@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "adventurechests.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AbstractBlockMixin",
+    "AvoidSunlightGoalMixin",
+    "MobEntityMixin",
+    "ServerPlayerEntityMixin",
+    "ServerPlayerInteractionManagerInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "adventure_chests",
+  "version": "${version}",
+  "name": "Adventure Chests",
+  "description": "Reports adventure chests that players break in buildplate instance dimensions to the event bus, lets players log in with the game mode of the instance they are bound to, keeps zombies and skeletons in adventure instances from burning in daylight, and places the chest of an adventure when the rules of its definition hold.",
+  "environment": "server",
+  "entrypoints": {
+    "server": [
+      "adventurechests.AdventureChests"
+    ]
+  },
+  "mixins": [
+    "adventure_chests.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "java": ">=17"
+  },
+  "recommends": {
+    "minecraft": "~1.20.4",
+    "fabric-events-interaction-v0": "*",
+    "fabric-lifecycle-events-v1": "*"
+  }
+}
