@@ -1,0 +1,223 @@
+package adventurechests;
+
+import adventurechests.AdventureDefinition.Invalid;
+import adventurechests.AdventureRulesTest.FakeWorld;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+
+import static adventurechests.AdventureDefinitionTest.CHEST;
+import static adventurechests.AdventureDefinitionTest.STATES;
+import static adventurechests.AdventureDefinitionTest.TEMPLATE;
+import static adventurechests.AdventureDefinitionTest.definition;
+import static adventurechests.AdventureDefinitionTest.refused;
+import static adventurechests.AdventureRulesTest.CARRIER;
+import static adventurechests.AdventureRulesTest.CHEST_CELL;
+import static adventurechests.AdventureRulesTest.run;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MobGateTest
+{
+	static final String HIDDEN_CHEST = CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:stone\"}";
+	static final String GATED = definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": true}, \"then\": [{\"chest\": {}}]}]");
+
+	static AdventureRules<String> gatedRules() throws Invalid
+	{
+		return new AdventureRules<>("i", AdventureDefinition.parse(GATED, TEMPLATE, STATES));
+	}
+
+	static FakeWorld world(int hostiles)
+	{
+		FakeWorld world = new FakeWorld();
+		world.blocks.put(CHEST_CELL, CARRIER);
+		world.hostiles = hostiles;
+		return world;
+	}
+
+	@Test
+	void theChestIsHiddenAtTheFirstSampleAndStaysHiddenWhileMobsLive() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(3);
+
+		run(rules, world, 1, 5);
+		assertEquals(List.of(CHEST_CELL + " minecraft:stone"), world.sets);
+		assertEquals("minecraft:stone", world.get(CHEST_CELL));
+
+		run(rules, world, 6, 3000);
+		assertEquals(List.of(CHEST_CELL + " minecraft:stone"), world.sets);
+		assertFalse(rules.hasFired("chest"));
+	}
+
+	@Test
+	void theChestAppearsOnceTheLastMobIsGoneAndTheClearHoldsForTwoSamples() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(2);
+
+		run(rules, world, 1, 200);
+		world.hostiles = 1;
+		run(rules, world, 201, 300);
+		assertFalse(rules.hasFired("chest"));
+
+		world.hostiles = 0;
+		run(rules, world, 301, 305);
+		assertFalse(rules.hasFired("chest"), "the first clear sample");
+		assertEquals("minecraft:stone", world.get(CHEST_CELL));
+		run(rules, world, 306, 310);
+		assertTrue(rules.hasFired("chest"));
+		assertEquals(CARRIER, world.get(CHEST_CELL));
+	}
+
+	@Test
+	void aMobThatComesBackBeforeTheSecondSampleStartsTheCountAgain() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(2);
+		run(rules, world, 1, 200);
+
+		world.hostiles = 0;
+		run(rules, world, 201, 205);
+		world.hostiles = 1;
+		run(rules, world, 206, 210);
+		world.hostiles = 0;
+		run(rules, world, 211, 215);
+
+		assertFalse(rules.hasFired("chest"));
+		run(rules, world, 216, 220);
+		assertTrue(rules.hasFired("chest"));
+	}
+
+	@Test
+	void noPlayersMeansTheMobsAreUnknownAndNothingAppears() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(-1);
+
+		run(rules, world, 1, 5000);
+
+		assertFalse(rules.hasFired("chest"));
+		assertEquals("minecraft:stone", world.get(CHEST_CELL));
+	}
+
+	@Test
+	void anAdventureWithoutAnyHostileMobIsOpenedAfterEnoughEmptySamples() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(0);
+
+		run(rules, world, 1, 1200);
+		assertFalse(rules.hasFired("chest"));
+
+		run(rules, world, 1201, 1310);
+		assertTrue(rules.hasFired("chest"));
+	}
+
+	@Test
+	void theRulesAreOffAndNothingChangesWhenTheChestIsNotAtItsCell() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(2);
+		world.blocks.remove(CHEST_CELL);
+
+		run(rules, world, 1, 2000);
+
+		assertTrue(rules.isOff());
+		assertTrue(world.sets.isEmpty());
+	}
+
+	@Test
+	void aFailedHideIsTriedAgainAndGivenUpAfterThree() throws Invalid
+	{
+		AdventureRules<String> rules = gatedRules();
+		FakeWorld world = world(2);
+		world.failing.put(CHEST_CELL, 2);
+
+		run(rules, world, 1, 14);
+		assertFalse(rules.isOff());
+		assertEquals(CARRIER, world.get(CHEST_CELL));
+		run(rules, world, 15, 15);
+		assertEquals("minecraft:stone", world.get(CHEST_CELL));
+
+		AdventureRules<String> giveUp = gatedRules();
+		FakeWorld stuck = world(2);
+		stuck.failing.put(CHEST_CELL, 5);
+		run(giveUp, stuck, 1, 15);
+		assertTrue(giveUp.isOff());
+		assertEquals(CARRIER, stuck.get(CHEST_CELL));
+	}
+
+	@Test
+	void aDefinitionWithoutAGatedRuleIsNeverCountedOrHidden() throws Invalid
+	{
+		AdventureRules<String> rules = AdventureRulesTest.panelRules();
+		FakeWorld world = world(5);
+		world.panel(true);
+
+		run(rules, world, 1, 200);
+
+		assertEquals(0, world.hostileCounts);
+		assertEquals(List.of(CHEST_CELL + " " + CARRIER), world.sets, "the only set is the chest placed by the panel");
+		assertTrue(rules.hasFired("chest"));
+	}
+
+	@Test
+	void mobsClearedAndBlocksMustBothHold() throws Invalid
+	{
+		String when = "{\"mobsCleared\": true, \"blocks\": {\"cells\": [" + AdventureDefinitionTest.RED + "]}}";
+		AdventureRules<String> rules = new AdventureRules<>("i", AdventureDefinition.parse(
+				definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": " + when + ", \"then\": [{\"chest\": {}}]}]"), TEMPLATE, STATES));
+		FakeWorld world = world(1);
+		run(rules, world, 1, 200);
+
+		world.hostiles = 0;
+		run(rules, world, 201, 400);
+		assertFalse(rules.hasFired("chest"), "the panel is not done");
+
+		world.blocks.put(AdventureRulesTest.RED_CELL, "minecraft:red_wool");
+		run(rules, world, 401, 420);
+		assertTrue(rules.hasFired("chest"));
+	}
+
+	@Test
+	void mobsClearedNeedsAHiddenStateAndATrueOrFalse()
+	{
+		refused(definition(CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": true}, \"then\": [{\"chest\": {}}]}]"), "needs chest.hidden");
+		refused(definition(HIDDEN_CHEST, "[{\"id\": \"chest\", \"when\": {\"mobsCleared\": \"yes\"}, \"then\": []}]"), "when.mobsCleared is not true or false");
+		refused(definition(CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:ochre_froglight[axis=x]\"}", "[]"), "is one of the chest blocks");
+		refused(definition(CHEST.substring(0, CHEST.length() - 1) + ", \"hidden\": \"minecraft:nothing\"}", "[]"), "chest.hidden");
+	}
+
+	@Test
+	void everyDefinitionThatComesWithTheModIsReadable() throws IOException, URISyntaxException, Invalid
+	{
+		assertNotNull(MobGateTest.class.getResource("/adventure_chests/definitions/"));
+		Path folder = Path.of(MobGateTest.class.getResource("/adventure_chests/definitions/").toURI());
+		int count = 0;
+		try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.json"))
+		{
+			for (Path file : files)
+			{
+				String id = file.getFileName().toString().replace(".json", "");
+				assertEquals(id, UUID.fromString(id).toString());
+				AdventureDefinition<String> definition = AdventureDefinition.parse(Files.readString(file), id, STATES);
+				assertTrue(definition.hidesChest(), id);
+				assertEquals(1, definition.rules.size(), id);
+				assertTrue(definition.rules.get(0).mobsCleared(), id);
+				assertEquals(1, definition.rules.get(0).then().size(), id);
+				assertTrue(STATES.inWorld(definition.chest.pos()), id);
+				count++;
+			}
+		}
+		assertEquals(13, count);
+	}
+}

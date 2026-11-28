@@ -81,6 +81,29 @@ The drops are changed by one mixin injected at the head of `AbstractBlock.getDro
 required and does not require the injection to succeed, so on a Minecraft version where the method looks different the
 mixin is skipped and the server still starts.
 
+## Chests that appear when the mobs are cleared
+
+A rule can wait for the hostile mobs of an instance to be gone:
+
+```json
+"chest": {"pos": [-1, 52, 3], "carrier": "minecraft:verdant_froglight[axis=x]", "hidden": "minecraft:stone"},
+"rules": [{"id": "chest", "when": {"mobsCleared": true}, "then": [{"chest": {}}]}]
+```
+
+`chest.hidden` is required with `mobsCleared`. At the first evaluation after the chest's chunk is loaded, the mod
+replaces the chest block at `chest.pos` with `chest.hidden`. If that cell holds no chest block, the rules of the
+instance are switched off and nothing is changed. The rule holds when at least one living `Monster` has been seen in
+the instance dimension and none is left for two samples in a row (samples are 5 ticks apart, after the usual 100 tick
+settle time). Mobs are only counted while a player is in the dimension. An adventure in which no hostile mob is seen in
+240 samples is treated as cleared. `mobsCleared` can be combined with `blocks`, and both must hold. A definition without
+`mobsCleared` is placed, evaluated and counted exactly as before; the entities of a world are only iterated for a rule
+that has the condition.
+
+Definitions are read from `config/adventure_chests/<templateId>.json`. If there is no such file, the mod looks for
+`/adventure_chests/definitions/<templateId>.json` inside its jar. The jar holds the definitions of seven adventures
+whose solution is to kill all the mobs (under their world uuid and, where there is one, under the id of their
+repaired revision).
+
 ## Compatibility
 
 Built against the versions the persistent Fabric server runs:

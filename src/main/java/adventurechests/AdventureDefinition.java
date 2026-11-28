@@ -34,6 +34,11 @@ final class AdventureDefinition<S>
 		this.rules = rules;
 	}
 
+	boolean hidesChest()
+	{
+		return this.chest != null && this.chest.hidden() != null;
+	}
+
 	static <S> AdventureDefinition<S> parse(String json, String templateId, Resolver<S> resolver) throws Invalid
 	{
 		JsonElement root;
@@ -90,14 +95,28 @@ final class AdventureDefinition<S>
 		JsonObject chest = object(element, "chest");
 		Cell pos = cell(chest.get("pos"), "chest.pos", resolver);
 		String carrier = string(chest.get("carrier"), "chest.carrier");
+		S carrierState;
 		try
 		{
-			return new Chest<>(pos, resolver.carrier(carrier));
+			carrierState = resolver.carrier(carrier);
 		}
 		catch (IllegalArgumentException exception)
 		{
 			throw new Invalid("chest.carrier: " + exception.getMessage());
 		}
+		S hidden = null;
+		if (!isMissing(chest.get("hidden")))
+		{
+			try
+			{
+				hidden = resolver.plain(string(chest.get("hidden"), "chest.hidden"));
+			}
+			catch (IllegalArgumentException exception)
+			{
+				throw new Invalid("chest.hidden: " + exception.getMessage());
+			}
+		}
+		return new Chest<>(pos, carrierState, hidden);
 	}
 
 	private static <S> Rule<S> rule(String id, JsonObject rule, @Nullable Chest<S> chest, Resolver<S> resolver) throws Invalid
@@ -105,13 +124,26 @@ final class AdventureDefinition<S>
 		String what = "rule " + id;
 
 		Blocks<S> blocks = null;
+		boolean mobsCleared = false;
 		for (Map.Entry<String, JsonElement> condition : object(rule.get("when"), what + ": when").entrySet())
 		{
-			if (!condition.getKey().equals("blocks"))
+			if (condition.getKey().equals("blocks"))
 			{
-				throw new Invalid(what + ": when." + condition.getKey() + " is not a condition this version knows (blocks)");
+				blocks = blocks(condition.getValue(), what + ": when.blocks", resolver);
 			}
-			blocks = blocks(condition.getValue(), what + ": when.blocks", resolver);
+			else if (condition.getKey().equals("mobsCleared"))
+			{
+				JsonElement value = condition.getValue();
+				if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean())
+				{
+					throw new Invalid(what + ": when.mobsCleared is not true or false");
+				}
+				mobsCleared = value.getAsBoolean();
+			}
+			else
+			{
+				throw new Invalid(what + ": when." + condition.getKey() + " is not a condition this version knows (blocks, mobsCleared)");
+			}
 		}
 
 		List<Action<S>> then = new ArrayList<>();
@@ -139,7 +171,12 @@ final class AdventureDefinition<S>
 			then.add(new PlaceChest<>(chest));
 		}
 
-		return new Rule<>(id, blocks, List.copyOf(then));
+		if (mobsCleared && chest != null && chest.hidden() == null)
+		{
+			throw new Invalid(what + ": when.mobsCleared needs chest.hidden, the block that holds the chest's cell until the mobs are cleared");
+		}
+
+		return new Rule<>(id, blocks, mobsCleared, List.copyOf(then));
 	}
 
 	private static <S> Blocks<S> blocks(JsonElement element, String what, Resolver<S> resolver) throws Invalid
@@ -292,6 +329,8 @@ final class AdventureDefinition<S>
 
 		S carrier(String state);
 
+		S plain(String state);
+
 		boolean inWorld(Cell cell);
 	}
 
@@ -304,7 +343,7 @@ final class AdventureDefinition<S>
 		}
 	}
 
-	record Chest<S>(Cell pos, S carrier)
+	record Chest<S>(Cell pos, S carrier, @Nullable S hidden)
 	{
 	}
 
@@ -355,7 +394,7 @@ final class AdventureDefinition<S>
 		}
 	}
 
-	record Rule<S>(String id, @Nullable Blocks<S> blocks, List<Action<S>> then)
+	record Rule<S>(String id, @Nullable Blocks<S> blocks, boolean mobsCleared, List<Action<S>> then)
 	{
 		List<Cell> cells()
 		{

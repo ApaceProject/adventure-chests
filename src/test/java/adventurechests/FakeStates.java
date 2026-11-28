@@ -9,15 +9,20 @@ import java.util.function.Predicate;
 
 final class FakeStates implements AdventureDefinition.Resolver<String>
 {
-	private static final Map<String, Map<String, Set<String>>> BLOCKS = Map.of(
-			"minecraft:air", Map.of(),
-			"minecraft:stone", Map.of(),
-			"minecraft:red_wool", Map.of(),
-			"minecraft:orange_wool", Map.of(),
-			"minecraft:lever", Map.of("face", Set.of("floor", "wall", "ceiling"), "powered", Set.of("true", "false")),
-			"minecraft:ochre_froglight", Map.of("axis", Set.of("x", "y", "z"))
+	private static final Map<String, Map<String, Set<String>>> BLOCKS = Map.ofEntries(
+			Map.entry("minecraft:air", Map.of()),
+			Map.entry("minecraft:stone", Map.of()),
+			Map.entry("minecraft:dirt", Map.of()),
+			Map.entry("minecraft:sandstone", Map.of()),
+			Map.entry("minecraft:water", Map.of()),
+			Map.entry("minecraft:red_wool", Map.of()),
+			Map.entry("minecraft:orange_wool", Map.of()),
+			Map.entry("minecraft:lever", Map.of("face", Set.of("floor", "wall", "ceiling"), "powered", Set.of("true", "false"))),
+			Map.entry("minecraft:ochre_froglight", Map.of("axis", Set.of("x", "y", "z"))),
+			Map.entry("minecraft:verdant_froglight", Map.of("axis", Set.of("x", "y", "z"))),
+			Map.entry("minecraft:pearlescent_froglight", Map.of("axis", Set.of("x", "y", "z")))
 	);
-	private static final Set<String> CHESTS = Set.of("minecraft:ochre_froglight[axis=x]", "minecraft:ochre_froglight[axis=z]");
+	private static final Set<String> CHESTS = Set.of("minecraft:ochre_froglight[axis=x]", "minecraft:ochre_froglight[axis=z]", "minecraft:verdant_froglight[axis=x]", "minecraft:pearlescent_froglight[axis=x]", "minecraft:pearlescent_froglight[axis=z]");
 
 	@Override
 	public Predicate<String> test(String state)
@@ -34,6 +39,17 @@ final class FakeStates implements AdventureDefinition.Resolver<String>
 		if (!CHESTS.contains(state))
 		{
 			throw new IllegalArgumentException(state + " is not one of the chest blocks");
+		}
+		return state;
+	}
+
+	@Override
+	public String plain(String state)
+	{
+		properties(state);
+		if (CHESTS.contains(state))
+		{
+			throw new IllegalArgumentException(state + " is one of the chest blocks");
 		}
 		return state;
 	}

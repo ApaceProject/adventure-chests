@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.command.argument.BlockArgumentParser;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.Monster;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
@@ -15,6 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -30,6 +33,7 @@ final class InstanceRules
 {
 	private static final String INDEX = "index.json";
 	private static final String SUFFIX = ".json";
+	private static final String BUNDLED = "/adventure_chests/definitions/";
 
 	private static final Map<String, Dimension> DIMENSIONS = new HashMap<>();
 
@@ -197,11 +201,16 @@ final class InstanceRules
 		}
 		catch (NoSuchFileException exception)
 		{
-			if (needsDefinition(instance.templateId))
+			json = bundled(instance.templateId);
+			if (json == null)
 			{
-				AdventureChests.LOGGER.error("Instance {} is an adventure from template {}, which needs a definition, and {} is not there; it runs without rules", instanceId, instance.templateId, file);
+				if (needsDefinition(instance.templateId))
+				{
+					AdventureChests.LOGGER.error("Instance {} is an adventure from template {}, which needs a definition, and {} is not there; it runs without rules", instanceId, instance.templateId, file);
+				}
+				return null;
 			}
-			return null;
+			file = Path.of("adventure-chests.jar", BUNDLED.substring(1) + instance.templateId + SUFFIX);
 		}
 		catch (IOException exception)
 		{
@@ -218,6 +227,20 @@ final class InstanceRules
 		catch (AdventureDefinition.Invalid exception)
 		{
 			AdventureChests.LOGGER.error("Refused the definition {} for instance {}: {}; it runs without rules", file, instanceId, exception.getMessage());
+			return null;
+		}
+	}
+
+	@Nullable
+	private static String bundled(String templateId)
+	{
+		try (InputStream stream = InstanceRules.class.getResourceAsStream(BUNDLED + templateId + SUFFIX))
+		{
+			return stream == null ? null : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		catch (IOException exception)
+		{
+			AdventureChests.LOGGER.error("Could not read the definition of template {} that comes with the mod: {}", templateId, exception.toString());
 			return null;
 		}
 	}
@@ -272,6 +295,17 @@ final class InstanceRules
 		}
 
 		@Override
+		public BlockState plain(String state)
+		{
+			BlockState plain = parse(state).blockState();
+			if (ChestBlocks.isChest(plain))
+			{
+				throw new IllegalArgumentException(state + " is one of the chest blocks");
+			}
+			return plain;
+		}
+
+		@Override
 		public boolean inWorld(Cell cell)
 		{
 			return this.world.isInBuildLimit(new BlockPos(cell.x(), cell.y(), cell.z()));
@@ -319,6 +353,30 @@ final class InstanceRules
 		public BlockState get(Cell cell)
 		{
 			return this.world.getBlockState(new BlockPos(cell.x(), cell.y(), cell.z()));
+		}
+
+		@Override
+		public boolean isChest(BlockState state)
+		{
+			return ChestBlocks.isChest(state);
+		}
+
+		@Override
+		public int hostiles()
+		{
+			if (this.world.getPlayers().isEmpty())
+			{
+				return -1;
+			}
+			int hostiles = 0;
+			for (Entity entity : this.world.iterateEntities())
+			{
+				if (entity instanceof Monster && entity.isAlive())
+				{
+					hostiles++;
+				}
+			}
+			return hostiles;
 		}
 
 		@Override

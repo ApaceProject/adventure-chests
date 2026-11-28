@@ -13,11 +13,14 @@ final class AdventureRules<S>
 	static final int SAMPLE_TICKS = 5;
 	static final int SETTLE_TICKS = 100;
 	static final int MAX_FAILURES = 3;
+	static final int NO_HOSTILES_SAMPLES = 240;
 
 	private final String instanceId;
 	private final AdventureDefinition<S> definition;
 	private final List<RuleState<S>> rules = new ArrayList<>();
 	private boolean off = false;
+	private boolean hidden;
+	private int hideFailures = 0;
 
 	AdventureRules(String instanceId, AdventureDefinition<S> definition)
 	{
@@ -27,11 +30,17 @@ final class AdventureRules<S>
 		{
 			this.rules.add(new RuleState<>(rule));
 		}
+		this.hidden = !definition.hidesChest();
 	}
 
 	void tick(long tick, World<S> world)
 	{
 		if (this.off || tick % SAMPLE_TICKS != 0)
+		{
+			return;
+		}
+
+		if (!this.hidden && !this.hide(world))
 		{
 			return;
 		}
@@ -88,6 +97,45 @@ final class AdventureRules<S>
 		return this.off;
 	}
 
+	private boolean hide(World<S> world)
+	{
+		AdventureDefinition.Chest<S> chest = this.definition.chest;
+		if (!world.isLoaded(chest.pos()))
+		{
+			return false;
+		}
+
+		if (!world.isChest(world.get(chest.pos())))
+		{
+			this.off = true;
+			AdventureChests.LOGGER.warn("The chest of {} is not at {} in instance {}, so it is not hidden and the rules of that instance are off", this.definition.name, chest.pos(), this.instanceId);
+			return false;
+		}
+
+		try
+		{
+			world.set(chest.pos(), chest.hidden());
+		}
+		catch (Throwable throwable)
+		{
+			this.hideFailures++;
+			if (this.hideFailures >= MAX_FAILURES)
+			{
+				this.off = true;
+				AdventureChests.LOGGER.error("Hiding the chest of {} at {} failed {} times in instance {} ({}), it stays where it is and the rules of that instance are off", this.definition.name, chest.pos(), this.hideFailures, this.instanceId, throwable.toString());
+			}
+			else
+			{
+				AdventureChests.LOGGER.warn("Hiding the chest of {} at {} failed in instance {} ({}), it is tried again at the next evaluation", this.definition.name, chest.pos(), this.instanceId, throwable.toString());
+			}
+			return false;
+		}
+
+		this.hidden = true;
+		AdventureChests.LOGGER.info("The chest of {} at {} is hidden in instance {} until its rules hold", this.definition.name, chest.pos(), this.instanceId);
+		return true;
+	}
+
 	private void run(RuleState<S> rule, World<S> world)
 	{
 		List<Action<S>> then = rule.rule.then();
@@ -128,6 +176,10 @@ final class AdventureRules<S>
 		S get(Cell cell);
 
 		void set(Cell cell, S state);
+
+		boolean isChest(S state);
+
+		int hostiles();
 	}
 
 	private static final class RuleState<S>
@@ -138,6 +190,9 @@ final class AdventureRules<S>
 
 		long loadedSince = -1;
 		int trueSamples = 0;
+		int clearedSamples = 0;
+		int emptySamples = 0;
+		boolean seenHostile = false;
 		boolean running = false;
 		int next = 0;
 		int failures = 0;
@@ -162,12 +217,34 @@ final class AdventureRules<S>
 			return true;
 		}
 
+		boolean mobsCleared(World<S> world)
+		{
+			int hostiles = world.hostiles();
+			if (hostiles < 0)
+			{
+				this.clearedSamples = 0;
+				return false;
+			}
+			if (hostiles > 0)
+			{
+				this.seenHostile = true;
+			}
+			if (!this.seenHostile && hostiles == 0 && ++this.emptySamples == NO_HOSTILES_SAMPLES)
+			{
+				this.seenHostile = true;
+				AdventureChests.LOGGER.warn("Rule {} waits for the hostile mobs to be cleared and none has been seen in {} samples, it treats them as cleared", this.rule.id(), NO_HOSTILES_SAMPLES);
+			}
+			this.clearedSamples = this.seenHostile && hostiles == 0 ? this.clearedSamples + 1 : 0;
+			return this.clearedSamples >= 2;
+		}
+
 		boolean sample(World<S> world)
 		{
+			boolean mobs = !this.rule.mobsCleared() || this.mobsCleared(world);
 			Blocks<S> blocks = this.rule.blocks();
 			if (blocks == null)
 			{
-				return true;
+				return mobs;
 			}
 
 			int matched = 0;
@@ -192,7 +269,7 @@ final class AdventureRules<S>
 				return false;
 			}
 			this.trueSamples++;
-			return blocks.latch() || this.trueSamples >= 2;
+			return mobs && (blocks.latch() || this.trueSamples >= 2);
 		}
 	}
 }

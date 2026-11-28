@@ -149,6 +149,7 @@ class AdventureDefinitionTest
 		refused(withRule("{\"colour\": {}}"), "when.colour is not a condition");
 		refused(withRule("{\"dead\": {\"groups\": [\"wave\"]}}"), "when.dead is not a condition");
 		refused(withRule("{\"blocks\": {\"cells\": [" + RED + "]}, \"after\": \"stage\"}"), "when.after is not a condition");
+		refused(withRule("{\"mobsCleared\": true, \"after\": \"stage\"}"), "(blocks, mobsCleared)");
 	}
 
 	@Test
