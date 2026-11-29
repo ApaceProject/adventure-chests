@@ -48,6 +48,22 @@ public final class AdventureChests implements DedicatedServerModInitializer
 
 		try
 		{
+			if (Eating.isApplied())
+			{
+				LOGGER.info("Meals are counted, and players eat at any health in instances whose rules wait for a meal");
+			}
+			else
+			{
+				LOGGER.warn("The eating hooks are not in place, rules that wait for a meal do not fire");
+			}
+		}
+		catch (Throwable throwable)
+		{
+			LOGGER.error("Could not check the eating hooks", throwable);
+		}
+
+		try
+		{
 			new EventBusSubscriber(FabricLoader.getInstance().getGameDir().resolve("server.properties")).start();
 		}
 		catch (Throwable throwable)

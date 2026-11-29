@@ -12,6 +12,8 @@ final class FakeStates implements AdventureDefinition.Resolver<String>
 	private static final Map<String, Map<String, Set<String>>> BLOCKS = Map.ofEntries(
 			Map.entry("minecraft:air", Map.of()),
 			Map.entry("minecraft:stone", Map.of()),
+			Map.entry("minecraft:cobblestone", Map.of()),
+			Map.entry("minecraft:coal_ore", Map.of()),
 			Map.entry("minecraft:dirt", Map.of()),
 			Map.entry("minecraft:sandstone", Map.of()),
 			Map.entry("minecraft:water", Map.of()),

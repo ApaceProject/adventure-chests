@@ -319,6 +319,12 @@ class MobGateTest
 				assertEquals(id, UUID.fromString(id).toString());
 				AdventureDefinition<String> definition = AdventureDefinition.parse(Files.readString(file), id, STATES);
 				assertTrue(definition.hidesChest(), id);
+				assertFalse(definition.rules.isEmpty(), id);
+				if (id.equals(TutorialStepsTest.TUTORIAL))
+				{
+					count++;
+					continue;
+				}
 				assertEquals(1, definition.rules.size(), id);
 				assertTrue(definition.rules.get(0).mobsCleared() || WITHOUT_MOBS.contains(id), id);
 				assertFalse(definition.rules.get(0).then().isEmpty(), id);
@@ -326,6 +332,6 @@ class MobGateTest
 				count++;
 			}
 		}
-		assertEquals(26, count);
+		assertEquals(27, count);
 	}
 }

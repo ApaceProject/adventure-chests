@@ -90,6 +90,18 @@ final class AdventureRules<S>
 		}
 	}
 
+	boolean waitsForMeal()
+	{
+		for (RuleState<S> rule : this.rules)
+		{
+			if (rule.rule.eaten())
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	boolean hasFired(String ruleId)
 	{
 		for (RuleState<S> rule : this.rules)
@@ -206,6 +218,8 @@ final class AdventureRules<S>
 		void summon(String entity, double x, double y, double z);
 
 		void playSound(String sound, double x, double y, double z, float volume, float pitch);
+
+		int eaten();
 	}
 
 	private static final class Hostiles
@@ -327,10 +341,11 @@ final class AdventureRules<S>
 		boolean sample(World<S> world, Hostiles hostiles)
 		{
 			boolean mobs = !this.rule.mobsCleared() || this.mobsCleared(hostiles);
+			boolean eaten = !this.rule.eaten() || world.eaten() > 0;
 			Blocks<S> blocks = this.rule.blocks();
 			if (blocks == null)
 			{
-				return mobs;
+				return mobs && eaten;
 			}
 
 			int matched = 0;
@@ -355,7 +370,7 @@ final class AdventureRules<S>
 				return false;
 			}
 			this.trueSamples++;
-			return mobs && (blocks.latch() || this.trueSamples >= 2);
+			return mobs && eaten && (blocks.latch() || this.trueSamples >= 2);
 		}
 	}
 }

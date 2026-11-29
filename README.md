@@ -128,6 +128,27 @@ The actions, which a rule's `then` can use as well (`chest` only there):
 - `sound`: `{"sound": "minecraft:block.piston.extend", "pos": [x, y, z], "volume": 1, "pitch": 1}` plays a sound event
   at the position, to the players near it. Volume and pitch are optional.
 
+## Waiting for a meal
+
+`when.eaten: true` holds once a player in the instance has finished eating, whatever the food was. It can be combined
+with `blocks` and `mobsCleared` like those two with each other, and `false` is refused. The meal is counted per
+instance from the moment the dimension is first ticked, so a meal in another instance never counts. Nothing is written
+to the server scoreboard: the objective the Earth server set after a meal is only read on the server, and the
+scoreboard is shared by every instance.
+
+```json
+{"id": "zombie", "when": {"eaten": true}, "then": [{"summon": {"entity": "minecraft:zombie", "pos": [1, 35, -2]}}]}
+```
+
+In an instance whose definition has such a rule, players can also eat at any health. The server's Earth mode only lets
+a player eat below maximum health (Vienna replaces `canConsume` with that test), so without this a meal at full
+health is refused. Instances without such a rule keep that behaviour. The mod injects into `PlayerEntity.canConsume(boolean)` and
+`PlayerEntity.eatFood(World, ItemStack)`; the start-up log says whether the hooks are in place.
+
+The jar holds a definition for the reconstructed tutorial adventure, `42c2d6a1-23a0-5d0b-961f-2ae40335c84f`: a
+skeleton when the first coal ore is mined, a zombie after a meal, and the rare chest once the zombie is dead. Every
+position in it is a guess.
+
 A block test in `when.blocks` compares only the properties it names, so `minecraft:lever[powered=true]` matches a lever
 that is on whichever way it faces.
 

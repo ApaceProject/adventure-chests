@@ -166,6 +166,24 @@ final class InstanceRules
 		}
 	}
 
+	static boolean waitsForMeal(net.minecraft.world.World world)
+	{
+		String instanceId = ChestBlocks.getInstanceId(world);
+		Dimension dimension = instanceId == null ? null : DIMENSIONS.get(instanceId);
+		return dimension != null && dimension.rules != null && dimension.rules.waitsForMeal();
+	}
+
+	static void ate(net.minecraft.world.World world)
+	{
+		String instanceId = ChestBlocks.getInstanceId(world);
+		Dimension dimension = instanceId == null ? null : DIMENSIONS.get(instanceId);
+		if (dimension != null)
+		{
+			dimension.eaten++;
+			AdventureChests.LOGGER.info("A player ate in instance {}, meals so far {}", instanceId, dimension.eaten);
+		}
+	}
+
 	private static void onServerTick(MinecraftServer server)
 	{
 		try
@@ -363,6 +381,7 @@ final class InstanceRules
 	{
 		final ServerWorld world;
 		long ticks = 0;
+		int eaten = 0;
 		boolean loaded = false;
 		@Nullable
 		AdventureRules<BlockState> rules = null;
@@ -370,6 +389,12 @@ final class InstanceRules
 		Dimension(ServerWorld world)
 		{
 			this.world = world;
+		}
+
+		@Override
+		public int eaten()
+		{
+			return this.eaten;
 		}
 
 		@Override

@@ -1,0 +1,173 @@
+{
+  "format": 1,
+  "template": "42c2d6a1-23a0-5d0b-961f-2ae40335c84f",
+  "name": "Tutorial Reconstruction",
+  "chest": {
+    "pos": [
+      1,
+      35,
+      1
+    ],
+    "carrier": "minecraft:verdant_froglight[axis=x]",
+    "cover": "minecraft:air",
+    "rarity": "RARE",
+    "source": {
+      "status": "reconstruction",
+      "ref": "docs/ideer/tutorial-world/README.md of the project notes, built from the client's step script",
+      "note": "the position and the air cover are guesses; the chest is rare because the tutorial says 'A rare Adventure Chest!'"
+    }
+  },
+  "start": [],
+  "rules": [
+    {
+      "id": "skeleton",
+      "when": {
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -1,
+                31,
+                -1
+              ],
+              "not": "minecraft:coal_ore"
+            },
+            {
+              "pos": [
+                -1,
+                31,
+                0
+              ],
+              "not": "minecraft:coal_ore"
+            },
+            {
+              "pos": [
+                0,
+                31,
+                -1
+              ],
+              "not": "minecraft:coal_ore"
+            },
+            {
+              "pos": [
+                0,
+                31,
+                0
+              ],
+              "not": "minecraft:coal_ore"
+            }
+          ],
+          "min": 1,
+          "latch": true
+        }
+      },
+      "then": [
+        {
+          "summon": {
+            "entity": "minecraft:skeleton",
+            "pos": [
+              -1.5,
+              35,
+              1.5
+            ]
+          }
+        },
+        {
+          "setBlocks": {
+            "cells": [
+              {
+                "pos": [
+                  -5,
+                  28,
+                  -4
+                ],
+                "block": "minecraft:cobblestone"
+              }
+            ]
+          }
+        }
+      ],
+      "source": {
+        "status": "guess",
+        "note": "the skeleton comes when the first coal ore is mined ('Ooh sneaky!'); the trigger and the spot are guesses. It also sets a marker under the deck that the zombie rule waits for, so a meal before the coal cannot bring the zombie first"
+      }
+    },
+    {
+      "id": "chest",
+      "when": {
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -5,
+                28,
+                -5
+              ],
+              "is": "minecraft:cobblestone"
+            }
+          ],
+          "latch": true
+        },
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        }
+      ],
+      "source": {
+        "status": "guess",
+        "note": "the chest comes once the zombie is dead. The marker cell is set by the zombie rule, and this rule is listed before it on purpose: rules run in list order in one pass over one hostile count, so a chest rule after the zombie rule would see the new marker together with the cleared count from before the summon"
+      }
+    },
+    {
+      "id": "zombie",
+      "when": {
+        "eaten": true,
+        "blocks": {
+          "cells": [
+            {
+              "pos": [
+                -5,
+                28,
+                -4
+              ],
+              "is": "minecraft:cobblestone"
+            }
+          ],
+          "latch": true
+        }
+      },
+      "then": [
+        {
+          "summon": {
+            "entity": "minecraft:zombie",
+            "pos": [
+              1.5,
+              35,
+              -1.5
+            ]
+          }
+        },
+        {
+          "setBlocks": {
+            "cells": [
+              {
+                "pos": [
+                  -5,
+                  28,
+                  -5
+                ],
+                "block": "minecraft:cobblestone"
+              }
+            ]
+          }
+        }
+      ],
+      "source": {
+        "status": "guess",
+        "note": "the Earth server set the score oobe_ate_food after the meal and let the zombie come; the client never reads it. Here the meal itself is the condition, together with the skeleton marker, and the spot is a guess"
+      }
+    }
+  ]
+}

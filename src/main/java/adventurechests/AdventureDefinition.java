@@ -145,6 +145,7 @@ final class AdventureDefinition<S>
 
 		Blocks<S> blocks = null;
 		MobGate mobs = null;
+		boolean eaten = false;
 		for (Map.Entry<String, JsonElement> condition : object(rule.get("when"), what + ": when").entrySet())
 		{
 			if (condition.getKey().equals("blocks"))
@@ -155,9 +156,22 @@ final class AdventureDefinition<S>
 			{
 				mobs = mobGate(condition.getValue(), what + ": when.mobsCleared", resolver);
 			}
+			else if (condition.getKey().equals("eaten"))
+			{
+				JsonElement value = condition.getValue();
+				if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean())
+				{
+					throw new Invalid(what + ": when.eaten is not true");
+				}
+				if (!value.getAsBoolean())
+				{
+					throw new Invalid(what + ": when.eaten is false, leave the condition out instead");
+				}
+				eaten = true;
+			}
 			else
 			{
-				throw new Invalid(what + ": when." + condition.getKey() + " is not a condition this version knows (blocks, mobsCleared)");
+				throw new Invalid(what + ": when." + condition.getKey() + " is not a condition this version knows (blocks, mobsCleared, eaten)");
 			}
 		}
 
@@ -168,7 +182,7 @@ final class AdventureDefinition<S>
 			throw new Invalid(what + ": when.mobsCleared needs chest.cover (chest.hidden in older files), the block that fills the chest's cell until the mobs are cleared");
 		}
 
-		return new Rule<>(id, blocks, mobs, List.copyOf(then));
+		return new Rule<>(id, blocks, mobs, eaten, List.copyOf(then));
 	}
 
 	private static <S> List<Action<S>> actions(JsonArray array, String what, @Nullable Chest<S> chest, Resolver<S> resolver, boolean allowChest) throws Invalid
@@ -736,8 +750,13 @@ final class AdventureDefinition<S>
 	{
 	}
 
-	record Rule<S>(String id, @Nullable Blocks<S> blocks, @Nullable MobGate mobs, List<Action<S>> then)
+	record Rule<S>(String id, @Nullable Blocks<S> blocks, @Nullable MobGate mobs, boolean eaten, List<Action<S>> then)
 	{
+		Rule(String id, @Nullable Blocks<S> blocks, @Nullable MobGate mobs, List<Action<S>> then)
+		{
+			this(id, blocks, mobs, false, then);
+		}
+
 		boolean mobsCleared()
 		{
 			return this.mobs != null;

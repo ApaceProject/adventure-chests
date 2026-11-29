@@ -44,9 +44,16 @@ class AdventureRulesTest
 		final List<String> summoned = new ArrayList<>();
 		final List<String> sounds = new ArrayList<>();
 		int failures = 0;
+		int meals = 0;
 		int hostiles = 0;
 		int hostileCounts = 0;
 		List<AdventureDefinition.Mob> mobs = null;
+
+		@Override
+		public int eaten()
+		{
+			return this.meals;
+		}
 
 		@Override
 		public boolean isLoaded(Cell cell)
