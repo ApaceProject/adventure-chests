@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import adventurechests.InstanceGameMode;
+import adventurechests.StaleDeath;
 
 @Mixin(ServerPlayerEntity.class)
 abstract class ServerPlayerEntityMixin implements InstanceGameMode.AppliedAtLogin
@@ -16,5 +17,6 @@ abstract class ServerPlayerEntityMixin implements InstanceGameMode.AppliedAtLogi
 	private void adventureChests$useGameModeOfInstance(NbtCompound nbt, CallbackInfo callbackInfo)
 	{
 		InstanceGameMode.applyAtLogin((ServerPlayerEntity) (Object) this);
+		StaleDeath.clearAtLogin((ServerPlayerEntity) (Object) this);
 	}
 }
