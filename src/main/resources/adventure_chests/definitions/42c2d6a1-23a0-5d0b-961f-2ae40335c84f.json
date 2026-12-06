@@ -57,7 +57,7 @@
               "not": "minecraft:coal_ore"
             }
           ],
-          "min": 1,
+          "min": 2,
           "latch": true
         }
       },
@@ -89,7 +89,7 @@
       ],
       "source": {
         "status": "guess",
-        "note": "the skeleton comes when the first coal ore is mined ('Ooh sneaky!'); the trigger and the spot are guesses. It also sets a marker under the deck that the zombie rule waits for, so a meal before the coal cannot bring the zombie first"
+        "note": "the skeleton comes when the second coal ore is mined ('Ooh sneaky!'), so the 'hotbar is full' line the first coal brings can be read; the trigger and the spot are guesses. It also sets a marker under the deck that the zombie rule waits for, so a meal before the coal cannot bring the zombie first"
       }
     },
     {

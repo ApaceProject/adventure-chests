@@ -25,6 +25,7 @@ class TutorialStepsTest
 	static final String TUTORIAL = "42c2d6a1-23a0-5d0b-961f-2ae40335c84f";
 
 	static final Cell COAL = new Cell(-1, 31, -1);
+	static final Cell SECOND_COAL = new Cell(-1, 31, 0);
 	static final Cell MARKER = new Cell(-5, 28, -5);
 	static final Cell SKELETON_MARKER = new Cell(-5, 28, -4);
 	static final Cell CHEST_CELL = new Cell(1, 35, 1);
@@ -103,7 +104,11 @@ class TutorialStepsTest
 		assertTrue(world.summoned.isEmpty(), "nothing comes before the coal is mined");
 
 		world.blocks.put(COAL, "minecraft:air");
-		run(rules, world, 301, 320);
+		run(rules, world, 301, 310);
+		assertTrue(world.summoned.isEmpty(), "one coal is not enough, so the hotbar line can be read");
+
+		world.blocks.put(SECOND_COAL, "minecraft:air");
+		run(rules, world, 311, 320);
 		assertEquals(List.of("minecraft:skeleton -1.5 35.0 1.5"), world.summoned);
 		world.mobs = List.of(new AdventureDefinition.Mob("skeleton", new Cell(-2, 35, 1)));
 
@@ -140,6 +145,7 @@ class TutorialStepsTest
 		assertTrue(world.summoned.isEmpty());
 
 		world.blocks.put(COAL, "minecraft:air");
+		world.blocks.put(SECOND_COAL, "minecraft:air");
 		run(rules, world, 201, 205);
 		assertEquals(List.of("minecraft:skeleton -1.5 35.0 1.5", "minecraft:zombie 1.5 35.0 -1.5"), world.summoned);
 		assertEquals("minecraft:cobblestone", world.get(SKELETON_MARKER));
