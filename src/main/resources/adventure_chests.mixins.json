@@ -6,10 +6,12 @@
   "mixins": [
     "AbstractBlockMixin",
     "AvoidSunlightGoalMixin",
+    "LivingEntityMixin",
     "MobEntityMixin",
     "PlayerEntityMixin",
     "ServerPlayerEntityMixin",
-    "ServerPlayerInteractionManagerInvoker"
+    "ServerPlayerInteractionManagerInvoker",
+    "ServerPlayerInteractionManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

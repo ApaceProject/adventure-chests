@@ -111,6 +111,35 @@ To count only the mobs in an area, give the corners (cells, inclusive, in any or
 The mobs inside the area when the first of them is seen are the ones that count, and they count until they are dead,
 wherever they walk. Mobs that come into the area later do not count.
 
+## The Apace Creator Mod's adventures
+
+A buildplate exported by the [Apace Creator Mod](https://github.com/ApaceProject/Apace-Creator-Mod) can carry an
+`adventure.json` — its compiled rules, chest position and rarity. The buildplate launcher copies that entry, named for
+the buildplate id, into `config/adventure_chests/` before the instance is created; the file's presence is what makes a
+PLAY instance of such a plate run rules at all (the original Earth adventures keep running in ENCOUNTER and
+PLAYER_ADVENTURE instances only, unchanged). A file that does not parse as this engine's own definition format is
+tried as the creator's; both fail only with a logged reason, and the plate still plays without rules.
+
+The creator format is converted on load:
+
+- `chest` keeps its position; the carrier is the adventure chest of the file's `rarity`
+  (`common`/`uncommon`/`rare`/`epic`/`legendary` pick the five chest blocks), and there is no cover — the world itself
+  hides the spot, so a chest rule simply places the adventure chest when it holds. When no rule fires a chest action,
+  a final `chest_dig` rule is synthesized that places the chest the moment the hiding cell is mined through, which is
+  the creator's "found by digging".
+- `when` conditions map onto the engine: `mobsClearedArea` becomes `mobsCleared` with `within`, `blockRemoved` and
+  `blockReplaced` become live `blocks` checks (`is air`, `is <state>`), and the latched player events
+  `blockMined`, `blockPlaced`, `blockUsed`, `mobKilled`, `chestFound` (the chest cell was mined through) and
+  `playerJoined` are recorded per instance: breaks through `PlayerBlockBreakEvents`, uses through `UseBlockCallback`,
+  mob deaths through a mixin on `LivingEntity#onDeath`, and placements by bracketing one block interaction
+  (`ServerPlayerInteractionManager#interactBlock` — a cell whose block became another one was placed into; a lever
+  that only changed state was not). `playerJoined` latches on the first tick any player is in the dimension. All
+  events of one rule are ANDed, as the creator's engine does.
+- `then` actions map too: `setBlock` and `removeBlock` become `setBlocks`, `spawnMob` with a count becomes that many
+  `summon`s (up to 64), `playSound` with a position is `sound` and without one plays to every player in the dimension,
+  and `message` sends a chat line to every player in the dimension. The engine's own action names keep working, so a
+  hand-written hybrid is fine.
+
 ## Start steps and actions
 
 A definition can have `start`, a list of actions that run once, in order, before any rule is sampled and after the

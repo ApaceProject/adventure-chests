@@ -3,7 +3,7 @@
   "id": "adventure_chests",
   "version": "${version}",
   "name": "Adventure Chests",
-  "description": "Reports adventure chests that players break in buildplate instance dimensions to the event bus, lets players log in with the game mode of the instance they are bound to, keeps zombies and skeletons in adventure instances from burning in daylight, and places the chest of an adventure when the rules of its definition hold.",
+  "description": "Reports adventure chests that players break in buildplate instance dimensions to the event bus, lets players log in with the game mode of the instance they are bound to, keeps zombies and skeletons in adventure instances from burning in daylight, places the chest of an adventure when the rules of its definition hold, and runs the Apace Creator Mod's adventure.json rules (mobs, messages, blocks, chest) in adventure and adventure-plate instances.",
   "environment": "server",
   "entrypoints": {
     "server": [

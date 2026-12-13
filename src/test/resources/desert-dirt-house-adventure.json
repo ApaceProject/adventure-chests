@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "template": "__16",
+  "name": "Underground Secrets",
+  "author": "KotPasztet",
+  "rarity": "epic",
+  "chest": {
+    "pos": [
+      -1,
+      4,
+      -4
+    ]
+  },
+  "rules": [
+    {
+      "id": "cb_7_11_-8",
+      "when": {
+        "playerJoined": true
+      },
+      "then": [
+        {
+          "spawnMob": {
+            "type": "minecraft:husk",
+            "pos": [
+              4,
+              2,
+              0
+            ],
+            "count": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb_7_11_-7",
+      "when": {
+        "playerJoined": true
+      },
+      "then": [
+        {
+          "message": {
+            "text": "The guardians of underground secrets have awoken"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb_7_11_-6",
+      "when": {
+        "blockUsed": [
+          [
+            6,
+            3,
+            0
+          ]
+        ]
+      },
+      "then": [
+        {
+          "message": {
+            "text": "Beware of my traps!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb_7_11_-5",
+      "when": {
+        "playerJoined": true
+      },
+      "then": [
+        {
+          "spawnMob": {
+            "type": "minecraft:creeper",
+            "pos": [
+              -1,
+              5,
+              -4
+            ],
+            "count": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb_7_11_-4",
+      "when": {
+        "mobsCleared": true
+      },
+      "then": [
+        {
+          "chest": {}
+        },
+        {
+          "message": {
+            "text": "The Guardians of the Secrets have been defeated. But this is not the end!"
+          }
+        },
+        {
+          "setBlock": {
+            "pos": [
+              -2,
+              2,
+              0
+            ],
+            "block": "minecraft:sandstone"
+          }
+        },
+        {
+          "setBlock": {
+            "pos": [
+              -2,
+              10,
+              0
+            ],
+            "block": "minecraft:sandstone"
+          }
+        },
+        {
+          "setBlock": {
+            "pos": [
+              -3,
+              10,
+              0
+            ],
+            "block": "minecraft:water"
+          }
+        }
+      ]
+    }
+  ]
+}
