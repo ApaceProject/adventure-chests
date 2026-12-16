@@ -1,33 +1,34 @@
 package adventurechests;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.level.Level;
 
 public final class Eating
 {
-	private Eating()
-	{
-	}
+        private Eating()
+        {
+        }
 
-	public interface Applied
-	{
-	}
+        public interface Applied
+        {
+        }
 
-	public static boolean isApplied()
-	{
-		return Applied.class.isAssignableFrom(PlayerEntity.class);
-	}
+        public static boolean isApplied()
+        {
+                return Applied.class.isAssignableFrom(Player.class) && Applied.class.isAssignableFrom(Consumable.class);
+        }
 
-	public static boolean eatsAtAnyHealth(PlayerEntity player)
-	{
-		return InstanceRules.waitsForMeal(player.getWorld());
-	}
+        public static boolean eatsAtAnyHealth(Player player)
+        {
+                return InstanceRules.waitsForMeal(player.level());
+        }
 
-	public static void ate(World world)
-	{
-		if (!world.isClient)
-		{
-			InstanceRules.ate(world);
-		}
-	}
+        public static void ate(Level level)
+        {
+                if (!level.isClientSide())
+                {
+                        InstanceRules.ate(level);
+                }
+        }
 }

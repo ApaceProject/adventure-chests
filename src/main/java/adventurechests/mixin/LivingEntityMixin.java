@@ -1,9 +1,9 @@
 package adventurechests.mixin;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,15 +19,15 @@ import adventurechests.AdventureEvents;
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin
 {
-        @Inject(method = "onDeath", at = @At("TAIL"))
+        @Inject(method = "die(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At("TAIL"))
         private void adventureChests$recordMobDeath(DamageSource source, CallbackInfo callbackInfo)
         {
                 try
                 {
                         LivingEntity entity = (LivingEntity) (Object) this;
-                        if (entity instanceof MobEntity mob && mob.getWorld() instanceof ServerWorld world)
+                        if (entity instanceof Mob mob && mob.level() instanceof ServerLevel level)
                         {
-                                AdventureEvents.killed(world, mob);
+                                AdventureEvents.killed(level, mob);
                         }
                 }
                 catch (Throwable ignored)

@@ -2,7 +2,7 @@ package adventurechests;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.world.World;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -63,9 +63,9 @@ public final class InstanceTemplates
                 AdventureEvents.forget(instanceId);
         }
 
-        public static boolean isAdventure(World world)
+        public static boolean isAdventure(Level level)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 return instanceId != null && isAdventure(instanceId);
         }
 

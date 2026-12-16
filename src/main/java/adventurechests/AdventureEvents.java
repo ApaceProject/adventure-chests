@@ -3,9 +3,9 @@ package adventurechests;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The rule engine reads them through the World adapter (InstanceRules).
  *
  * <p>Blocks are placed by comparing the world before and after one block
- * interaction (ServerPlayerInteractionManagerMixin); mobs die through
+ * interaction (ServerPlayerGameModeMixin); mobs die through
  * LivingEntityMixin (both in this package's mixin package, which calls back
  * here — hence public).
  *
@@ -47,46 +47,46 @@ public final class AdventureEvents
         }
 
         /** Called by LivingEntityMixin when a mob dies in an instance dimension. */
-        public static void killed(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.mob.MobEntity mob)
+        public static void killed(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Mob mob)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 if (instanceId != null)
                 {
-                        KILLED.computeIfAbsent(instanceId, id -> ConcurrentHashMap.newKeySet()).add(mob.getUuid().toString());
+                        KILLED.computeIfAbsent(instanceId, id -> ConcurrentHashMap.newKeySet()).add(mob.getUUID().toString());
                 }
         }
 
-        private static void onBlockBroken(World world, net.minecraft.entity.player.PlayerEntity player, BlockPos pos, net.minecraft.block.BlockState state, @Nullable net.minecraft.block.entity.BlockEntity blockEntity)
+        private static void onBlockBroken(Level level, net.minecraft.world.entity.player.Player player, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 if (instanceId != null)
                 {
                         MINED.computeIfAbsent(instanceId, id -> ConcurrentHashMap.newKeySet()).add(key(pos));
                 }
         }
 
-        private static ActionResult onBlockUsed(net.minecraft.entity.player.PlayerEntity player, World world, net.minecraft.util.Hand hand, net.minecraft.util.hit.BlockHitResult hitResult)
+        private static InteractionResult onBlockUsed(net.minecraft.world.entity.player.Player player, Level level, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hitResult)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 if (instanceId != null)
                 {
                         USED.computeIfAbsent(instanceId, id -> ConcurrentHashMap.newKeySet()).add(key(hitResult.getBlockPos()));
                 }
-                return ActionResult.PASS;
+                return InteractionResult.PASS;
         }
 
-        private static void onEntityDeath(net.minecraft.entity.LivingEntity entity, net.minecraft.server.world.ServerWorld world)
+        private static void onEntityDeath(net.minecraft.world.entity.LivingEntity entity, net.minecraft.server.level.ServerLevel level)
         {
-                if (entity instanceof net.minecraft.entity.mob.MobEntity mob)
+                if (entity instanceof net.minecraft.world.entity.Mob mob)
                 {
-                        killed(world, mob);
+                        killed(level, mob);
                 }
         }
 
-        /** Called by ServerPlayerInteractionManagerMixin when a block was placed in an instance dimension. */
-        public static void placed(World world, BlockPos pos)
+        /** Called by ServerPlayerGameModeMixin when a block was placed in an instance dimension. */
+        public static void placed(Level level, BlockPos pos)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 if (instanceId != null)
                 {
                         PLACED.computeIfAbsent(instanceId, id -> ConcurrentHashMap.newKeySet()).add(key(pos));

@@ -4,22 +4,22 @@ import adventurechests.AdventureDefinition.Cell;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.command.argument.BlockArgumentParser;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -58,7 +58,7 @@ final class InstanceRules
         {
                 InstanceRules.folder = folder.toAbsolutePath().normalize();
                 logFolder();
-                ServerTickEvents.END_WORLD_TICK.register(InstanceRules::onWorldTick);
+                ServerTickEvents.END_LEVEL_TICK.register(InstanceRules::onWorldTick);
                 ServerTickEvents.END_SERVER_TICK.register(InstanceRules::onServerTick);
         }
 
@@ -118,17 +118,17 @@ final class InstanceRules
                 }
         }
 
-        private static void onWorldTick(ServerWorld world)
+        private static void onWorldTick(ServerLevel level)
         {
                 try
                 {
-                        String instanceId = ChestBlocks.getInstanceId(world);
+                        String instanceId = ChestBlocks.getInstanceId(level);
                         if (instanceId == null)
                         {
                                 return;
                         }
 
-                        Dimension dimension = DIMENSIONS.computeIfAbsent(instanceId, id -> new Dimension(world));
+                        Dimension dimension = DIMENSIONS.computeIfAbsent(instanceId, id -> new Dimension(level));
                         dimension.ticks++;
                         InstanceTemplates.Instance instance = InstanceTemplates.ticked(instanceId, dimension.ticks);
                         if (instance == null)
@@ -140,7 +140,7 @@ final class InstanceRules
                         {
                                 dimension.loaded = true;
                                 dimension.instanceId = instanceId;
-                                dimension.rules = load(instanceId, instance, world);
+                                dimension.rules = load(instanceId, instance, level);
                         }
                         if (dimension.rules == null)
                         {
@@ -167,16 +167,16 @@ final class InstanceRules
                 }
         }
 
-        static boolean waitsForMeal(net.minecraft.world.World world)
+        static boolean waitsForMeal(net.minecraft.world.level.Level level)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 Dimension dimension = instanceId == null ? null : DIMENSIONS.get(instanceId);
                 return dimension != null && dimension.rules != null && dimension.rules.waitsForMeal();
         }
 
-        static void ate(net.minecraft.world.World world)
+        static void ate(net.minecraft.world.level.Level level)
         {
-                String instanceId = ChestBlocks.getInstanceId(world);
+                String instanceId = ChestBlocks.getInstanceId(level);
                 Dimension dimension = instanceId == null ? null : DIMENSIONS.get(instanceId);
                 if (dimension != null)
                 {
@@ -194,7 +194,7 @@ final class InstanceRules
                         while (iterator.hasNext())
                         {
                                 Map.Entry<String, Dimension> entry = iterator.next();
-                                if (server.getWorld(entry.getValue().world.getRegistryKey()) == null)
+                                if (server.getLevel(entry.getValue().level.dimension()) == null)
                                 {
                                         iterator.remove();
                                         AdventureEvents.forget(entry.getKey());
@@ -214,7 +214,7 @@ final class InstanceRules
         }
 
         @Nullable
-        private static AdventureRules<BlockState> load(String instanceId, InstanceTemplates.Instance instance, ServerWorld world)
+        private static AdventureRules<BlockState> load(String instanceId, InstanceTemplates.Instance instance, ServerLevel level)
         {
                 Path file = folder.resolve(instance.templateId + SUFFIX);
                 boolean configDefinition = Files.isReadable(file);
@@ -261,7 +261,7 @@ final class InstanceRules
 
                 try
                 {
-                        AdventureDefinition<BlockState> definition = AdventureDefinition.parse(json, instance.templateId, new Resolver(world));
+                        AdventureDefinition<BlockState> definition = AdventureDefinition.parse(json, instance.templateId, new Resolver(level));
                         AdventureChests.LOGGER.info("Loaded the definition of {} from {} for instance {}, rules {}", definition.name, source, instanceId, definition.rules.stream().map(AdventureDefinition.Rule::id).toList());
                         return new AdventureRules<>(instanceId, definition);
                 }
@@ -271,7 +271,7 @@ final class InstanceRules
                         // definition format — try it as the creator's.
                         try
                         {
-                                AdventureDefinition<BlockState> definition = AdventureDefinition.parseCreator(json, instance.templateId, new Resolver(world));
+                                AdventureDefinition<BlockState> definition = AdventureDefinition.parseCreator(json, instance.templateId, new Resolver(level));
                                 AdventureChests.LOGGER.info("Loaded the creator adventure {} (rarity {}) from {} for instance {}, rules {}", definition.name, definition.chest == null ? "-" : definition.chest.carrier(), source, instanceId, definition.rules.stream().map(AdventureDefinition.Rule::id).toList());
                                 return new AdventureRules<>(instanceId, definition);
                         }
@@ -311,23 +311,23 @@ final class InstanceRules
                 }
         }
 
-        private record Resolver(ServerWorld world) implements AdventureDefinition.Resolver<BlockState>
+        private record Resolver(ServerLevel level) implements AdventureDefinition.Resolver<BlockState>
         {
                 @Override
                 public Predicate<BlockState> test(String state)
                 {
-                        BlockArgumentParser.BlockResult result = parse(state);
+                        BlockStateParser.BlockResult result = parse(state);
                         Block block = result.blockState().getBlock();
                         List<Map.Entry<Property<?>, Comparable<?>>> properties = List.copyOf(result.properties().entrySet());
                         return held ->
                         {
-                                if (!held.isOf(block))
+                                if (!held.is(block))
                                 {
                                         return false;
                                 }
                                 for (Map.Entry<Property<?>, Comparable<?>> property : properties)
                                 {
-                                        if (!property.getValue().equals(held.getEntries().get(property.getKey())))
+                                        if (!property.getValue().equals(held.getValue(property.getKey())))
                                         {
                                                 return false;
                                         }
@@ -361,14 +361,14 @@ final class InstanceRules
                 @Override
                 public boolean inWorld(Cell cell)
                 {
-                        return this.world.isInBuildLimit(new BlockPos(cell.x(), cell.y(), cell.z()));
+                        return this.level.isInWorldBounds(new BlockPos(cell.x(), cell.y(), cell.z()));
                 }
 
                 @Override
                 public void sound(String id)
                 {
                         Identifier identifier = Identifier.tryParse(id);
-                        if (identifier == null || !Registries.SOUND_EVENT.containsId(identifier))
+                        if (identifier == null || !BuiltInRegistries.SOUND_EVENT.containsKey(identifier))
                         {
                                 throw new IllegalArgumentException("Unknown sound event '" + id + "'");
                         }
@@ -378,18 +378,18 @@ final class InstanceRules
                 public void entity(String id)
                 {
                         Identifier identifier = Identifier.tryParse(id);
-                        if (identifier == null || !Registries.ENTITY_TYPE.containsId(identifier))
+                        if (identifier == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(identifier))
                         {
                                 throw new IllegalArgumentException("Unknown entity type '" + id + "'");
                         }
                 }
 
-                private static BlockArgumentParser.BlockResult parse(String state)
+                private static BlockStateParser.BlockResult parse(String state)
                 {
                         StringReader reader = new StringReader(state);
                         try
                         {
-                                BlockArgumentParser.BlockResult result = BlockArgumentParser.block(Registries.BLOCK.getReadOnlyWrapper(), reader, false);
+                                BlockStateParser.BlockResult result = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, reader, false);
                                 if (reader.canRead())
                                 {
                                         throw new IllegalArgumentException("unexpected " + reader.getRemaining() + " after the block state in " + state);
@@ -405,7 +405,7 @@ final class InstanceRules
 
         private static final class Dimension implements AdventureRules.World<BlockState>
         {
-                final ServerWorld world;
+                final ServerLevel level;
                 long ticks = 0;
                 int eaten = 0;
                 boolean loaded = false;
@@ -413,9 +413,9 @@ final class InstanceRules
                 @Nullable
                 AdventureRules<BlockState> rules = null;
 
-                Dimension(ServerWorld world)
+                Dimension(ServerLevel level)
                 {
-                        this.world = world;
+                        this.level = level;
                 }
 
                 @Override
@@ -427,7 +427,7 @@ final class InstanceRules
                 @Override
                 public boolean playerPresent()
                 {
-                        return !this.world.getPlayers().isEmpty();
+                        return !this.level.players().isEmpty();
                 }
 
                 @Override
@@ -457,20 +457,20 @@ final class InstanceRules
                 @Override
                 public void playSoundToAll(String id, float volume, float pitch)
                 {
-                        SoundEvent sound = Registries.SOUND_EVENT.get(Identifier.tryParse(id));
-                        for (net.minecraft.server.network.ServerPlayerEntity player : this.world.getPlayers())
+                        SoundEvent sound = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.tryParse(id));
+                        for (net.minecraft.server.level.ServerPlayer player : this.level.players())
                         {
-                                this.world.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundCategory.BLOCKS, volume, pitch);
+                                this.level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.BLOCKS, volume, pitch);
                         }
                 }
 
                 @Override
                 public void message(String text)
                 {
-                        net.minecraft.text.Text line = net.minecraft.text.Text.literal(text);
-                        for (net.minecraft.server.network.ServerPlayerEntity player : this.world.getPlayers())
+                        net.minecraft.network.chat.Component line = net.minecraft.network.chat.Component.literal(text);
+                        for (net.minecraft.server.level.ServerPlayer player : this.level.players())
                         {
-                                player.sendMessage(line, false);
+                                player.sendSystemMessage(line);
                         }
                         AdventureChests.LOGGER.info("Adventure message in instance {}: {}", this.instanceId, text);
                 }
@@ -478,13 +478,13 @@ final class InstanceRules
                 @Override
                 public boolean isLoaded(Cell cell)
                 {
-                        return this.world.getChunkManager().getWorldChunk(cell.x() >> 4, cell.z() >> 4) != null;
+                        return this.level.getChunkSource().getChunkNow(cell.x() >> 4, cell.z() >> 4) != null;
                 }
 
                 @Override
                 public BlockState get(Cell cell)
                 {
-                        return this.world.getBlockState(new BlockPos(cell.x(), cell.y(), cell.z()));
+                        return this.level.getBlockState(new BlockPos(cell.x(), cell.y(), cell.z()));
                 }
 
                 @Override
@@ -496,17 +496,17 @@ final class InstanceRules
                 @Override
                 public Optional<List<AdventureDefinition.Mob>> hostiles()
                 {
-                        if (this.world.getPlayers().isEmpty())
+                        if (this.level.players().isEmpty())
                         {
                                 return Optional.empty();
                         }
                         List<AdventureDefinition.Mob> hostiles = new ArrayList<>();
-                        for (Entity entity : this.world.iterateEntities())
+                        for (Entity entity : this.level.getAllEntities())
                         {
                                 if (entity instanceof Monster && entity.isAlive())
                                 {
-                                        BlockPos pos = entity.getBlockPos();
-                                        hostiles.add(new AdventureDefinition.Mob(entity.getUuid(), new Cell(pos.getX(), pos.getY(), pos.getZ())));
+                                        BlockPos pos = entity.blockPosition();
+                                        hostiles.add(new AdventureDefinition.Mob(entity.getUUID(), new Cell(pos.getX(), pos.getY(), pos.getZ())));
                                 }
                         }
                         return Optional.of(hostiles);
@@ -515,26 +515,26 @@ final class InstanceRules
                 @Override
                 public void playSound(String id, double x, double y, double z, float volume, float pitch)
                 {
-                        SoundEvent sound = Registries.SOUND_EVENT.get(Identifier.tryParse(id));
-                        this.world.playSound(null, x, y, z, sound, SoundCategory.BLOCKS, volume, pitch);
+                        SoundEvent sound = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.tryParse(id));
+                        this.level.playSound(null, x, y, z, sound, SoundSource.BLOCKS, volume, pitch);
                 }
 
                 @Override
                 public void summon(String id, double x, double y, double z)
                 {
-                        EntityType<?> type = Registries.ENTITY_TYPE.get(Identifier.tryParse(id));
-                        Entity entity = type.create(this.world);
+                        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.tryParse(id));
+                        Entity entity = type.create(this.level, EntitySpawnReason.EVENT);
                         if (entity == null)
                         {
                                 throw new IllegalStateException(id + " cannot be created");
                         }
-                        entity.refreshPositionAndAngles(x, y, z, 0.0F, 0.0F);
-                        if (entity instanceof MobEntity mob)
+                        entity.snapTo(x, y, z, 0.0F, 0.0F);
+                        if (entity instanceof Mob mob)
                         {
-                                mob.initialize(this.world, this.world.getLocalDifficulty(mob.getBlockPos()), SpawnReason.EVENT, null, null);
-                                mob.setPersistent();
+                                mob.finalizeSpawn(this.level, this.level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
+                                mob.setPersistenceRequired();
                         }
-                        if (!this.world.spawnNewEntityAndPassengers(entity))
+                        if (!this.level.tryAddFreshEntityWithPassengers(entity))
                         {
                                 throw new IllegalStateException("the world would not take " + id + " at " + x + " " + y + " " + z);
                         }
@@ -544,11 +544,11 @@ final class InstanceRules
                 public void set(Cell cell, BlockState state)
                 {
                         BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());
-                        this.world.setBlockState(pos, state, Block.NOTIFY_ALL);
-                        BlockState held = this.world.getBlockState(pos);
+                        this.level.setBlock(pos, state, Block.UPDATE_ALL, Block.UPDATE_LIMIT);
+                        BlockState held = this.level.getBlockState(pos);
                         if (held != state)
                         {
-                                throw new IllegalStateException("the cell holds " + BlockArgumentParser.stringifyBlockState(held) + " after the set");
+                                throw new IllegalStateException("the cell holds " + BlockStateParser.serialize(held) + " after the set");
                         }
                 }
         }
